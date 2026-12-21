@@ -211,6 +211,20 @@ fun DoneScreen(
                             fontSize = 14.sp
                         )
                     }
+                    if (result.audioSaved > 0) {
+                        Text(
+                            text = stringResource(R.string.done_audio_saved, result.audioSaved),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 14.sp
+                        )
+                    }
+                    if (result.documentsSaved > 0) {
+                        Text(
+                            text = stringResource(R.string.done_documents_saved, result.documentsSaved),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 14.sp
+                        )
+                    }
                     Text(
                         text = stringResource(
                             R.string.done_zip_size,

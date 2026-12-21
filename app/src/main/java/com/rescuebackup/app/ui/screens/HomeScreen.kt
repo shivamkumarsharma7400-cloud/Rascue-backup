@@ -20,8 +20,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Lock
@@ -31,6 +34,7 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -69,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.rescuebackup.app.R
 import com.rescuebackup.app.backup.BackupMode
 import com.rescuebackup.app.backup.BackupPathHelper
+import com.rescuebackup.app.backup.MediaBucketInfo
 import com.rescuebackup.app.ui.HomeValidationError
 import com.rescuebackup.app.ui.MainUiState
 import com.rescuebackup.app.ui.components.BlinkingCursor
@@ -86,6 +91,14 @@ fun HomeScreen(
     onToggleContacts: (Boolean) -> Unit,
     onTogglePhotos: (Boolean) -> Unit,
     onToggleVideos: (Boolean) -> Unit,
+    onToggleAudio: (Boolean) -> Unit,
+    onToggleDocuments: (Boolean) -> Unit,
+    onPickDocuments: () -> Unit,
+    onOpenBucketPicker: () -> Unit,
+    onDismissBucketPicker: () -> Unit,
+    onToggleBucket: (MediaBucketInfo) -> Unit,
+    onSelectAllBuckets: () -> Unit,
+    onSkipAllBuckets: () -> Unit,
     onToggleWhatsApp: (Boolean) -> Unit,
     onPickWhatsAppFiles: () -> Unit,
     onToggleActivityReports: (Boolean) -> Unit,
@@ -105,6 +118,79 @@ fun HomeScreen(
         state.estimate.photoCount != null ||
         state.estimate.videoCount != null
     val languageSwitchDesc = stringResource(R.string.language_switch_desc)
+
+    if (state.showBucketPicker) {
+        AlertDialog(
+            onDismissRequest = onDismissBucketPicker,
+            containerColor = CoderColors.SurfaceElevated,
+            title = { Text(stringResource(R.string.albums_picker_title)) },
+            text = {
+                if (state.availableBuckets.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.albums_picker_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CoderColors.TextSecondary
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(onClick = onSelectAllBuckets) {
+                                Text(stringResource(R.string.albums_select_all))
+                            }
+                            TextButton(onClick = onSkipAllBuckets) {
+                                Text(stringResource(R.string.albums_skip_all), color = CoderColors.Danger)
+                            }
+                        }
+                        for (bucket in state.availableBuckets) {
+                            val excluded = if (bucket.isVideo) {
+                                bucket.name in state.excludedVideoBuckets
+                            } else {
+                                bucket.name in state.excludedPhotoBuckets
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = !excluded,
+                                    onCheckedChange = { onToggleBucket(bucket) },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = CoderColors.TerminalGreen,
+                                        checkmarkColor = CoderColors.Background
+                                    )
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (bucket.isVideo) "${bucket.name} (VID)" else bucket.name,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                    Text(
+                                        text = "${bucket.itemCount} files • ${BackupPathHelper.formatBytes(bucket.totalBytes)}",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        color = CoderColors.TextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismissBucketPicker) {
+                    Text(stringResource(R.string.albums_done), color = CoderColors.TerminalGreen)
+                }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -257,6 +343,8 @@ fun HomeScreen(
                             stringResource(R.string.home_target_folder_missing)
                         HomeValidationError.WHATSAPP_NOT_SELECTED ->
                             stringResource(R.string.home_whatsapp_missing)
+                        HomeValidationError.DOCUMENTS_NOT_SELECTED ->
+                            stringResource(R.string.home_documents_missing)
                     },
                     color = CoderColors.Danger,
                     fontFamily = FontFamily.Monospace,
@@ -264,6 +352,29 @@ fun HomeScreen(
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
+            }
+
+            val lowBattery = state.batteryPercent != null && state.batteryPercent in 1..14
+            if (lowBattery) {
+                Spacer(Modifier.height(10.dp))
+                TerminalCard(
+                    borderColor = CoderColors.Amber,
+                    containerColor = CoderColors.AmberDim.copy(alpha = 0.75f)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.WarningAmber,
+                            contentDescription = null,
+                            tint = CoderColors.Amber
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.home_low_battery_warning, state.batteryPercent ?: 0),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = CoderColors.TextPrimary
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -377,6 +488,67 @@ fun HomeScreen(
                     label = stringResource(R.string.home_include_videos),
                     codeTag = "LARGE"
                 )
+                val skippedAlbumCount = state.excludedPhotoBuckets.size + state.excludedVideoBuckets.size
+                if (state.includePhotos || state.includeVideos) {
+                    OutlinedButton(
+                        onClick = onOpenBucketPicker,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Outlined.FilterList, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (skippedAlbumCount > 0) {
+                                "${stringResource(R.string.home_select_skip_albums)} (${
+                                    stringResource(R.string.home_albums_skipped_badge, skippedAlbumCount)
+                                })"
+                            } else {
+                                stringResource(R.string.home_select_skip_albums)
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                ToggleRow(
+                    checked = state.includeAudio,
+                    onCheckedChange = onToggleAudio,
+                    icon = Icons.Outlined.AudioFile,
+                    label = stringResource(R.string.home_include_audio),
+                    codeTag = "AUD"
+                )
+                ToggleRow(
+                    checked = state.includeDocuments,
+                    onCheckedChange = onToggleDocuments,
+                    icon = Icons.Outlined.Description,
+                    label = stringResource(R.string.home_include_documents),
+                    codeTag = "DOC"
+                )
+                if (state.includeDocuments) {
+                    OutlinedButton(
+                        onClick = onPickDocuments,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (state.documentUris.isNotEmpty()) {
+                                stringResource(R.string.home_documents_selected, state.documentUris.size)
+                            } else {
+                                stringResource(R.string.home_pick_documents)
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
                 ToggleRow(
                     checked = state.includeWhatsAppChats,
                     onCheckedChange = onToggleWhatsApp,

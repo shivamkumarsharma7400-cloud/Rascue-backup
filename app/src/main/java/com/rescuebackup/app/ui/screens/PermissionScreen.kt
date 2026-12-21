@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Notifications
@@ -56,7 +57,8 @@ fun PermissionScreen(
     val hasRequired = permissions.hasRequiredPermissions(
         includeContacts = state.includeContacts,
         includePhotos = state.includePhotos,
-        includeVideos = state.includeVideos
+        includeVideos = state.includeVideos,
+        includeAudio = state.includeAudio
     )
     val hasPartial = permissions.hasPartialMediaAccess(
         includePhotos = state.includePhotos,
@@ -125,6 +127,20 @@ fun PermissionScreen(
                         MediaAccessLevel.NONE -> stringResource(R.string.perm_status_needed)
                     },
                     isGranted = permissions.videosAccess == MediaAccessLevel.FULL
+                )
+            }
+
+            if (state.includeAudio) {
+                PermissionCard(
+                    icon = Icons.Outlined.AudioFile,
+                    title = stringResource(R.string.perm_audio_title),
+                    description = stringResource(R.string.perm_audio_desc),
+                    statusText = if (permissions.audioGranted) {
+                        stringResource(R.string.perm_status_granted)
+                    } else {
+                        stringResource(R.string.perm_status_needed)
+                    },
+                    isGranted = permissions.audioGranted
                 )
             }
 

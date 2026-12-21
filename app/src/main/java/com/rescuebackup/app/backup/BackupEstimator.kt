@@ -1,7 +1,10 @@
 package com.rescuebackup.app.backup
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.StatFs
 import android.provider.ContactsContract
 import android.provider.MediaStore
@@ -47,6 +50,37 @@ object BackupEstimator {
         )
     }
 
+    suspend fun scanMediaBuckets(
+        context: Context,
+        canReadImages: Boolean,
+        canReadVideos: Boolean
+    ): List<MediaBucketInfo> = withContext(Dispatchers.IO) {
+        val result = mutableListOf<MediaBucketInfo>()
+        if (canReadImages) {
+            result.addAll(
+                queryBuckets(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, isVideo = false)
+            )
+        }
+        if (canReadVideos) {
+            result.addAll(
+                queryBuckets(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, isVideo = true)
+            )
+        }
+        result.sortedWith(compareBy<MediaBucketInfo> { it.isVideo }.thenByDescending { it.itemCount })
+    }
+
+    fun getBatteryLevelPercent(context: Context): Int? {
+        return try {
+            val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                ?: return null
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+            if (level >= 0) (level * 100) / scale else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun getAvailableStorageBytes(context: Context): Long {
         return try {
             val dir = BackupFileExporter.getTempBackupDir(context)
@@ -60,6 +94,40 @@ object BackupEstimator {
         }
     }
 
+    private fun queryBuckets(context: Context, uri: Uri, isVideo: Boolean): List<MediaBucketInfo> {
+        val counts = HashMap<String, Int>()
+        val sizes = HashMap<String, Long>()
+        val projection = arrayOf(
+            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+            MediaStore.MediaColumns.SIZE
+        )
+        try {
+            context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                val bucketCol = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                val sizeCol = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
+                while (cursor.moveToNext()) {
+                    val bucket = (if (bucketCol >= 0) cursor.getString(bucketCol) else null)
+                        ?.trim()
+                        ?.ifEmpty { "Other" }
+                        ?: "Other"
+                    val sz = if (sizeCol >= 0) cursor.getLong(sizeCol).coerceAtLeast(0L) else 0L
+                    counts[bucket] = (counts[bucket] ?: 0) + 1
+                    sizes[bucket] = (sizes[bucket] ?: 0L) + sz
+                }
+            }
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        return counts.entries.map { (name, count) ->
+            MediaBucketInfo(
+                name = name,
+                itemCount = count,
+                totalBytes = sizes[name] ?: 0L,
+                isVideo = isVideo
+            )
+        }
+    }
+
     private fun queryRowCount(context: Context, uri: Uri): Int {
         return try {
             context.contentResolver.query(
@@ -68,11 +136,7 @@ object BackupEstimator {
                 null,
                 null,
                 null
-            )?.use { cursor ->
-                cursor.count
-            } ?: 0
-        } catch (_: SecurityException) {
-            0
+            )?.use { cursor -> cursor.count } ?: 0
         } catch (_: Exception) {
             0
         }
@@ -93,8 +157,6 @@ object BackupEstimator {
                     }
                 }
             }
-        } catch (_: SecurityException) {
-            return 0 to 0L
         } catch (_: Exception) {
             return count to totalSize
         }

@@ -37,9 +37,14 @@ class BackupForegroundService : Service() {
         const val EXTRA_INCLUDE_CONTACTS = "extra_include_contacts"
         const val EXTRA_INCLUDE_PHOTOS = "extra_include_photos"
         const val EXTRA_INCLUDE_VIDEOS = "extra_include_videos"
+        const val EXTRA_INCLUDE_AUDIO = "extra_include_audio"
+        const val EXTRA_INCLUDE_DOCUMENTS = "extra_include_documents"
         const val EXTRA_INCLUDE_WHATSAPP = "extra_include_whatsapp"
         const val EXTRA_INCLUDE_ACTIVITY = "extra_include_activity"
         const val EXTRA_WHATSAPP_URIS = "extra_whatsapp_uris"
+        const val EXTRA_DOCUMENT_URIS = "extra_document_uris"
+        const val EXTRA_EXCLUDED_PHOTO_BUCKETS = "extra_excluded_photo_buckets"
+        const val EXTRA_EXCLUDED_VIDEO_BUCKETS = "extra_excluded_video_buckets"
         const val EXTRA_TARGET_FOLDER_URI = "extra_target_folder_uri"
         const val EXTRA_PASSWORD = "extra_password"
 
@@ -65,9 +70,14 @@ class BackupForegroundService : Service() {
                 putExtra(EXTRA_INCLUDE_CONTACTS, options.includeContacts)
                 putExtra(EXTRA_INCLUDE_PHOTOS, options.includePhotos)
                 putExtra(EXTRA_INCLUDE_VIDEOS, options.includeVideos)
+                putExtra(EXTRA_INCLUDE_AUDIO, options.includeAudio)
+                putExtra(EXTRA_INCLUDE_DOCUMENTS, options.includeDocuments)
                 putExtra(EXTRA_INCLUDE_WHATSAPP, options.includeWhatsAppChats)
                 putExtra(EXTRA_INCLUDE_ACTIVITY, options.includeActivityReports)
                 putStringArrayListExtra(EXTRA_WHATSAPP_URIS, ArrayList(options.whatsAppChatUris))
+                putStringArrayListExtra(EXTRA_DOCUMENT_URIS, ArrayList(options.documentUris))
+                putStringArrayListExtra(EXTRA_EXCLUDED_PHOTO_BUCKETS, ArrayList(options.excludedPhotoBuckets))
+                putStringArrayListExtra(EXTRA_EXCLUDED_VIDEO_BUCKETS, ArrayList(options.excludedVideoBuckets))
                 if (!options.targetFolderUri.isNullOrEmpty()) {
                     putExtra(EXTRA_TARGET_FOLDER_URI, options.targetFolderUri)
                 }
@@ -122,9 +132,14 @@ class BackupForegroundService : Service() {
                     includeContacts = intent.getBooleanExtra(EXTRA_INCLUDE_CONTACTS, true),
                     includePhotos = intent.getBooleanExtra(EXTRA_INCLUDE_PHOTOS, true),
                     includeVideos = intent.getBooleanExtra(EXTRA_INCLUDE_VIDEOS, false),
+                    includeAudio = intent.getBooleanExtra(EXTRA_INCLUDE_AUDIO, false),
+                    includeDocuments = intent.getBooleanExtra(EXTRA_INCLUDE_DOCUMENTS, false),
                     includeWhatsAppChats = intent.getBooleanExtra(EXTRA_INCLUDE_WHATSAPP, false),
                     includeActivityReports = intent.getBooleanExtra(EXTRA_INCLUDE_ACTIVITY, false),
                     whatsAppChatUris = intent.getStringArrayListExtra(EXTRA_WHATSAPP_URIS)?.toList().orEmpty(),
+                    documentUris = intent.getStringArrayListExtra(EXTRA_DOCUMENT_URIS)?.toList().orEmpty(),
+                    excludedPhotoBuckets = intent.getStringArrayListExtra(EXTRA_EXCLUDED_PHOTO_BUCKETS)?.toSet().orEmpty(),
+                    excludedVideoBuckets = intent.getStringArrayListExtra(EXTRA_EXCLUDED_VIDEO_BUCKETS)?.toSet().orEmpty(),
                     targetFolderUri = intent.getStringExtra(EXTRA_TARGET_FOLDER_URI),
                     password = intent.getStringExtra(EXTRA_PASSWORD)
                 )
@@ -238,6 +253,16 @@ class BackupForegroundService : Service() {
                 R.string.progress_videos_count,
                 progress.videosDone,
                 progress.videosTotal
+            )
+            BackupStep.AUDIO -> getString(
+                R.string.progress_audio_count,
+                progress.audioDone,
+                progress.audioTotal
+            )
+            BackupStep.DOCUMENTS -> getString(
+                R.string.progress_documents_count,
+                progress.documentsDone,
+                progress.documentsTotal
             )
             BackupStep.ACTIVITY_REPORT -> getString(R.string.progress_step_activity)
             BackupStep.FINALIZING -> getString(R.string.progress_step_finalizing)

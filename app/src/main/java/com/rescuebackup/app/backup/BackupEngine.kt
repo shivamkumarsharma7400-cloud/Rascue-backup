@@ -80,10 +80,16 @@ class BackupEngine(private val context: Context) {
         var photosTotal = 0
         var videosDone = 0
         var videosTotal = 0
+        var audioDone = 0
+        var audioTotal = 0
+        var documentsDone = 0
+        var documentsTotal = 0
         var contactsSaved = 0
         var whatsappSaved = 0
         var photosSaved = 0
         var videosSaved = 0
+        var audioSaved = 0
+        var documentsSaved = 0
         var totalMediaBytes = 0L
         var estimatedTotalBytes = 0L
         var currentEntryName = ""
@@ -104,6 +110,10 @@ class BackupEngine(private val context: Context) {
                     photosTotal = photosTotal,
                     videosDone = videosDone,
                     videosTotal = videosTotal,
+                    audioDone = audioDone,
+                    audioTotal = audioTotal,
+                    documentsDone = documentsDone,
+                    documentsTotal = documentsTotal,
                     bytesWritten = bytesWritten.get(),
                     estimatedTotalBytes = estimatedTotalBytes,
                     currentEntryName = currentEntryName
@@ -120,6 +130,10 @@ class BackupEngine(private val context: Context) {
         try {
             val photos = if (options.includePhotos) {
                 queryMediaItems(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg")
+                    .filter { item ->
+                        val b = item.bucketName?.trim()?.ifEmpty { "Other" } ?: "Other"
+                        b !in options.excludedPhotoBuckets
+                    }
             } else {
                 emptyList()
             }
@@ -127,10 +141,27 @@ class BackupEngine(private val context: Context) {
 
             val videos = if (options.includeVideos) {
                 queryMediaItems(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4")
+                    .filter { item ->
+                        val b = item.bucketName?.trim()?.ifEmpty { "Other" } ?: "Other"
+                        b !in options.excludedVideoBuckets
+                    }
             } else {
                 emptyList()
             }
             checkCancelled()
+
+            val audioItems = if (options.includeAudio) {
+                queryAudioItems()
+            } else {
+                emptyList()
+            }
+            checkCancelled()
+
+            val documentUris = if (options.includeDocuments) {
+                options.documentUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+            } else {
+                emptyList()
+            }
 
             val chatUris = if (options.includeWhatsAppChats) {
                 options.whatsAppChatUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
@@ -146,10 +177,13 @@ class BackupEngine(private val context: Context) {
             whatsappTotal = chatUris.size
             photosTotal = photos.size
             videosTotal = videos.size
+            audioTotal = audioItems.size
+            documentsTotal = documentUris.size
 
             estimatedTotalBytes = (contactsTotal * 4096L) +
                 photos.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
                 videos.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
+                audioItems.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
                 16_384L
             emit(force = true)
 
@@ -386,6 +420,95 @@ class BackupEngine(private val context: Context) {
                     emit(force = true)
                 }
 
+                // Audio files (optional, STORED / level 0)
+                if (options.includeAudio) {
+                    currentStep = BackupStep.AUDIO
+                    emit(force = true)
+                    val usedAudioPaths = HashSet<String>(audioItems.size * 2)
+
+                    for ((index, item) in audioItems.withIndex()) {
+                        checkCancelled()
+                        val entryPath = BackupPathHelper.buildMediaZipPath(
+                            rootFolder = "Audio",
+                            bucketName = item.bucketName,
+                            dateTakenMillis = item.dateTakenMillis,
+                            originalName = item.displayName,
+                            usedPaths = usedAudioPaths,
+                            fallbackExtension = "mp3"
+                        )
+                        currentEntryName = entryPath
+                        val written = streamMediaEntry(
+                            zos = zos,
+                            item = item,
+                            entryPath = entryPath,
+                            isEncrypted = isEncrypted,
+                            buffer = buffer,
+                            isCancelled = isCancelled,
+                            onBytesWritten = { added ->
+                                bytesWritten.addAndGet(added)
+                                emit()
+                            },
+                            onSkipped = { skipped -> skippedFiles.add(skipped) }
+                        )
+                        if (written != null) {
+                            audioSaved++
+                            totalMediaBytes += written
+                        }
+                        audioDone = index + 1
+                        emit()
+                    }
+                    emit(force = true)
+                }
+
+                // Documents (optional, user-selected files via SAF)
+                if (options.includeDocuments && documentUris.isNotEmpty()) {
+                    currentStep = BackupStep.DOCUMENTS
+                    emit(force = true)
+                    val usedDocPaths = HashSet<String>(documentUris.size * 2)
+
+                    for ((index, uri) in documentUris.withIndex()) {
+                        checkCancelled()
+                        val rawName = queryDisplayName(uri) ?: "document_${index + 1}"
+                        val entryPath = BackupPathHelper.buildMediaZipPath(
+                            rootFolder = "Documents",
+                            bucketName = null,
+                            dateTakenMillis = startWallMillis,
+                            originalName = rawName,
+                            usedPaths = usedDocPaths
+                        )
+                        currentEntryName = entryPath
+                        val docItem = MediaItem(
+                            uri = uri,
+                            displayName = rawName,
+                            sizeBytes = -1L,
+                            dateTakenMillis = startWallMillis,
+                            modifiedMillis = startWallMillis,
+                            bucketName = null,
+                            mimeType = "application/octet-stream"
+                        )
+                        val written = streamMediaEntry(
+                            zos = zos,
+                            item = docItem,
+                            entryPath = entryPath,
+                            isEncrypted = isEncrypted,
+                            buffer = buffer,
+                            isCancelled = isCancelled,
+                            onBytesWritten = { added ->
+                                bytesWritten.addAndGet(added)
+                                emit()
+                            },
+                            onSkipped = { skipped -> skippedFiles.add(skipped) }
+                        )
+                        if (written != null) {
+                            documentsSaved++
+                            totalMediaBytes += written
+                        }
+                        documentsDone = index + 1
+                        emit()
+                    }
+                    emit(force = true)
+                }
+
                 // Activity Reports (optional)
                 if (options.includeActivityReports) {
                     currentStep = BackupStep.ACTIVITY_REPORT
@@ -527,6 +650,8 @@ class BackupEngine(private val context: Context) {
                 whatsappChatsSaved = whatsappSaved,
                 photosSaved = photosSaved,
                 videosSaved = videosSaved,
+                audioSaved = audioSaved,
+                documentsSaved = documentsSaved,
                 skippedCount = skippedFiles.size,
                 zipSizeBytes = zipFile.length(),
                 durationMillis = durationMillis,
@@ -580,10 +705,16 @@ class BackupEngine(private val context: Context) {
         var photosTotal = 0
         var videosDone = 0
         var videosTotal = 0
+        var audioDone = 0
+        var audioTotal = 0
+        var documentsDone = 0
+        var documentsTotal = 0
         var contactsSaved = 0
         var whatsappSaved = 0
         var photosSaved = 0
         var videosSaved = 0
+        var audioSaved = 0
+        var documentsSaved = 0
         var totalMediaBytes = 0L
         var estimatedTotalBytes = 0L
         var currentEntryName = ""
@@ -604,6 +735,10 @@ class BackupEngine(private val context: Context) {
                     photosTotal = photosTotal,
                     videosDone = videosDone,
                     videosTotal = videosTotal,
+                    audioDone = audioDone,
+                    audioTotal = audioTotal,
+                    documentsDone = documentsDone,
+                    documentsTotal = documentsTotal,
                     bytesWritten = bytesWritten.get(),
                     estimatedTotalBytes = estimatedTotalBytes,
                     currentEntryName = currentEntryName
@@ -619,6 +754,10 @@ class BackupEngine(private val context: Context) {
 
         val photos = if (options.includePhotos) {
             queryMediaItems(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg")
+                .filter { item ->
+                    val b = item.bucketName?.trim()?.ifEmpty { "Other" } ?: "Other"
+                    b !in options.excludedPhotoBuckets
+                }
         } else {
             emptyList()
         }
@@ -626,10 +765,23 @@ class BackupEngine(private val context: Context) {
 
         val videos = if (options.includeVideos) {
             queryMediaItems(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4")
+                .filter { item ->
+                    val b = item.bucketName?.trim()?.ifEmpty { "Other" } ?: "Other"
+                    b !in options.excludedVideoBuckets
+                }
         } else {
             emptyList()
         }
         checkCancelled()
+
+        val audioItems = if (options.includeAudio) queryAudioItems() else emptyList()
+        checkCancelled()
+
+        val documentUris = if (options.includeDocuments) {
+            options.documentUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+        } else {
+            emptyList()
+        }
 
         val chatUris = if (options.includeWhatsAppChats) {
             options.whatsAppChatUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
@@ -641,9 +793,12 @@ class BackupEngine(private val context: Context) {
         whatsappTotal = chatUris.size
         photosTotal = photos.size
         videosTotal = videos.size
+        audioTotal = audioItems.size
+        documentsTotal = documentUris.size
         estimatedTotalBytes = (contactsTotal * 4096L) +
             photos.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
             videos.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
+            audioItems.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
             16_384L
         emit(force = true)
 
@@ -862,6 +1017,92 @@ class BackupEngine(private val context: Context) {
             emit(force = true)
         }
 
+        // Audio files (optional)
+        if (options.includeAudio) {
+            currentStep = BackupStep.AUDIO
+            emit(force = true)
+            val usedAudioPaths = HashSet<String>(audioItems.size * 2)
+            for ((index, item) in audioItems.withIndex()) {
+                checkCancelled()
+                val entryPath = BackupPathHelper.buildMediaZipPath(
+                    rootFolder = "Audio",
+                    bucketName = item.bucketName,
+                    dateTakenMillis = item.dateTakenMillis,
+                    originalName = item.displayName,
+                    usedPaths = usedAudioPaths,
+                    fallbackExtension = "mp3"
+                )
+                currentEntryName = entryPath
+                try {
+                    context.contentResolver.openInputStream(item.uri)?.use { input ->
+                        val written = writer.writeStream(
+                            relativePath = entryPath,
+                            mimeType = item.mimeType,
+                            input = input,
+                            buffer = buffer,
+                            isCancelled = isCancelled,
+                            onBytesWritten = { added ->
+                                bytesWritten.addAndGet(added)
+                                emit()
+                            }
+                        )
+                        audioSaved++
+                        totalMediaBytes += written
+                    } ?: skippedFiles.add(SkippedFile(entryPath, "Input stream unavailable"))
+                } catch (cancelled: BackupCancelledException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    skippedFiles.add(SkippedFile(entryPath, e.message ?: "Copy error"))
+                }
+                audioDone = index + 1
+                emit()
+            }
+            emit(force = true)
+        }
+
+        // Documents (optional)
+        if (options.includeDocuments && documentUris.isNotEmpty()) {
+            currentStep = BackupStep.DOCUMENTS
+            emit(force = true)
+            val usedDocPaths = HashSet<String>(documentUris.size * 2)
+            for ((index, uri) in documentUris.withIndex()) {
+                checkCancelled()
+                val rawName = queryDisplayName(uri) ?: "document_${index + 1}"
+                val entryPath = BackupPathHelper.buildMediaZipPath(
+                    rootFolder = "Documents",
+                    bucketName = null,
+                    dateTakenMillis = startWallMillis,
+                    originalName = rawName,
+                    usedPaths = usedDocPaths
+                )
+                currentEntryName = entryPath
+                try {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val written = writer.writeStream(
+                            relativePath = entryPath,
+                            mimeType = "application/octet-stream",
+                            input = input,
+                            buffer = buffer,
+                            isCancelled = isCancelled,
+                            onBytesWritten = { added ->
+                                bytesWritten.addAndGet(added)
+                                emit()
+                            }
+                        )
+                        documentsSaved++
+                        totalMediaBytes += written
+                    } ?: skippedFiles.add(SkippedFile(entryPath, "Input stream unavailable"))
+                } catch (cancelled: BackupCancelledException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    skippedFiles.add(SkippedFile(entryPath, e.message ?: "Copy error"))
+                }
+                documentsDone = index + 1
+                emit()
+            }
+            emit(force = true)
+        }
+
         // Activity Reports (optional)
         if (options.includeActivityReports) {
             currentStep = BackupStep.ACTIVITY_REPORT
@@ -977,6 +1218,8 @@ class BackupEngine(private val context: Context) {
             whatsappChatsSaved = whatsappSaved,
             photosSaved = photosSaved,
             videosSaved = videosSaved,
+            audioSaved = audioSaved,
+            documentsSaved = documentsSaved,
             skippedCount = skippedFiles.size,
             zipSizeBytes = bytesWritten.get(),
             durationMillis = durationMillis,
@@ -1051,6 +1294,10 @@ class BackupEngine(private val context: Context) {
         } catch (_: Exception) {
             uri.lastPathSegment
         }
+    }
+
+    private fun queryAudioItems(): List<MediaItem> {
+        return queryMediaItems(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio/mpeg")
     }
 
     private fun queryMediaItems(collectionUri: Uri, defaultMimeType: String): List<MediaItem> {

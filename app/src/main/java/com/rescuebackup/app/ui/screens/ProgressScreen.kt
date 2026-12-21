@@ -146,6 +146,8 @@ fun ProgressScreen(
                 BackupStep.WHATSAPP -> stringResource(R.string.progress_step_whatsapp)
                 BackupStep.PHOTOS -> stringResource(R.string.progress_step_photos)
                 BackupStep.VIDEOS -> stringResource(R.string.progress_step_videos)
+                BackupStep.AUDIO -> stringResource(R.string.progress_step_audio)
+                BackupStep.DOCUMENTS -> stringResource(R.string.progress_step_documents)
                 BackupStep.ACTIVITY_REPORT -> stringResource(R.string.progress_step_activity)
                 BackupStep.FINALIZING -> stringResource(R.string.progress_step_finalizing)
                 BackupStep.CANCELLING -> stringResource(R.string.progress_step_cancelling)
@@ -240,6 +242,28 @@ fun ProgressScreen(
                                 R.string.progress_videos_count,
                                 progress.videosDone,
                                 progress.videosTotal
+                            )
+                        )
+                    }
+                    if (progress.audioTotal > 0 || progress.step == BackupStep.AUDIO) {
+                        LogRow(
+                            tag = "[AUD]",
+                            tagColor = CoderColors.Cyan,
+                            message = stringResource(
+                                R.string.progress_audio_count,
+                                progress.audioDone,
+                                progress.audioTotal
+                            )
+                        )
+                    }
+                    if (progress.documentsTotal > 0 || progress.step == BackupStep.DOCUMENTS) {
+                        LogRow(
+                            tag = "[DOC]",
+                            tagColor = CoderColors.TerminalGreen,
+                            message = stringResource(
+                                R.string.progress_documents_count,
+                                progress.documentsDone,
+                                progress.documentsTotal
                             )
                         )
                     }

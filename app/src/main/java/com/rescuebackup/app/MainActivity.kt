@@ -142,6 +142,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val pickDocumentsLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenMultipleDocuments()
+            ) { uris ->
+                if (uris.isNotEmpty()) {
+                    for (uri in uris) {
+                        try {
+                            contentResolver.takePersistableUriPermission(
+                                uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
+                        } catch (_: SecurityException) {
+                            // Session-only grant is fine
+                        }
+                    }
+                    viewModel.setDocumentUris(uris)
+                }
+            }
+
             if (state.showPinGate) {
                 OtpPinGateDialog(
                     pinError = state.pinError,
@@ -180,6 +198,16 @@ class MainActivity : AppCompatActivity() {
                             onToggleContacts = viewModel::setIncludeContacts,
                             onTogglePhotos = viewModel::setIncludePhotos,
                             onToggleVideos = viewModel::setIncludeVideos,
+                            onToggleAudio = viewModel::setIncludeAudio,
+                            onToggleDocuments = viewModel::setIncludeDocuments,
+                            onPickDocuments = {
+                                pickDocumentsLauncher.launch(arrayOf("*/*"))
+                            },
+                            onOpenBucketPicker = viewModel::openBucketPicker,
+                            onDismissBucketPicker = viewModel::dismissBucketPicker,
+                            onToggleBucket = viewModel::toggleBucketIncluded,
+                            onSelectAllBuckets = viewModel::selectAllBuckets,
+                            onSkipAllBuckets = viewModel::skipAllBuckets,
                             onToggleWhatsApp = viewModel::setIncludeWhatsAppChats,
                             onPickWhatsAppFiles = {
                                 pickWhatsAppChatsLauncher.launch(arrayOf("text/plain"))
@@ -199,7 +227,8 @@ class MainActivity : AppCompatActivity() {
                                 val perms = PermissionHelper.requiredPermissionsFor(
                                     includeContacts = state.includeContacts,
                                     includePhotos = state.includePhotos,
-                                    includeVideos = state.includeVideos
+                                    includeVideos = state.includeVideos,
+                                    includeAudio = state.includeAudio
                                 )
                                 if (perms.isNotEmpty()) {
                                     permissionLauncher.launch(perms)
@@ -253,6 +282,16 @@ class MainActivity : AppCompatActivity() {
                                     onToggleContacts = viewModel::setIncludeContacts,
                                     onTogglePhotos = viewModel::setIncludePhotos,
                                     onToggleVideos = viewModel::setIncludeVideos,
+                                    onToggleAudio = viewModel::setIncludeAudio,
+                                    onToggleDocuments = viewModel::setIncludeDocuments,
+                                    onPickDocuments = {
+                                        pickDocumentsLauncher.launch(arrayOf("*/*"))
+                                    },
+                                    onOpenBucketPicker = viewModel::openBucketPicker,
+                                    onDismissBucketPicker = viewModel::dismissBucketPicker,
+                                    onToggleBucket = viewModel::toggleBucketIncluded,
+                                    onSelectAllBuckets = viewModel::selectAllBuckets,
+                                    onSkipAllBuckets = viewModel::skipAllBuckets,
                                     onToggleWhatsApp = viewModel::setIncludeWhatsAppChats,
                                     onPickWhatsAppFiles = {
                                         pickWhatsAppChatsLauncher.launch(arrayOf("text/plain"))

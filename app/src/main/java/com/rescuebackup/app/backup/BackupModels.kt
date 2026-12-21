@@ -12,14 +12,26 @@ object AccessPinHelper {
     fun verify(input: String): Boolean = input == ACCESS_PIN
 }
 
+data class MediaBucketInfo(
+    val name: String,
+    val itemCount: Int,
+    val totalBytes: Long,
+    val isVideo: Boolean
+)
+
 data class BackupOptions(
     val mode: BackupMode = BackupMode.ZIP,
     val includeContacts: Boolean = true,
     val includePhotos: Boolean = true,
     val includeVideos: Boolean = false,
+    val includeAudio: Boolean = false,
+    val includeDocuments: Boolean = false,
     val includeWhatsAppChats: Boolean = false,
     val includeActivityReports: Boolean = false,
     val whatsAppChatUris: List<String> = emptyList(),
+    val documentUris: List<String> = emptyList(),
+    val excludedPhotoBuckets: Set<String> = emptySet(),
+    val excludedVideoBuckets: Set<String> = emptySet(),
     val targetFolderUri: String? = null,
     val password: String? = null
 ) {
@@ -64,6 +76,8 @@ enum class BackupStep {
     WHATSAPP,
     PHOTOS,
     VIDEOS,
+    AUDIO,
+    DOCUMENTS,
     ACTIVITY_REPORT,
     FINALIZING,
     CANCELLING,
@@ -92,6 +106,8 @@ data class BackupResult(
     val whatsappChatsSaved: Int = 0,
     val photosSaved: Int,
     val videosSaved: Int,
+    val audioSaved: Int = 0,
+    val documentsSaved: Int = 0,
     val skippedCount: Int,
     val zipSizeBytes: Long,
     val durationMillis: Long,
@@ -112,6 +128,10 @@ data class BackupProgress(
     val photosTotal: Int = 0,
     val videosDone: Int = 0,
     val videosTotal: Int = 0,
+    val audioDone: Int = 0,
+    val audioTotal: Int = 0,
+    val documentsDone: Int = 0,
+    val documentsTotal: Int = 0,
     val bytesWritten: Long = 0L,
     val estimatedTotalBytes: Long = 0L,
     val currentEntryName: String = "",
@@ -124,18 +144,20 @@ data class BackupProgress(
             step == BackupStep.WHATSAPP ||
             step == BackupStep.PHOTOS ||
             step == BackupStep.VIDEOS ||
+            step == BackupStep.AUDIO ||
+            step == BackupStep.DOCUMENTS ||
             step == BackupStep.ACTIVITY_REPORT ||
             step == BackupStep.FINALIZING ||
             step == BackupStep.CANCELLING
 
     val progressFraction: Float
         get() {
-            val totalItems = contactsTotal + whatsappTotal + photosTotal + videosTotal
+            val totalItems = contactsTotal + whatsappTotal + photosTotal + videosTotal + audioTotal + documentsTotal
             if (step == BackupStep.COMPLETED) return 1f
             if (totalItems <= 0) {
                 return if (step == BackupStep.FINALIZING) 0.95f else 0f
             }
-            val doneItems = contactsDone + whatsappDone + photosDone + videosDone
+            val doneItems = contactsDone + whatsappDone + photosDone + videosDone + audioDone + documentsDone
             return (doneItems.toFloat() / totalItems.toFloat()).coerceIn(0f, 0.99f)
         }
 }

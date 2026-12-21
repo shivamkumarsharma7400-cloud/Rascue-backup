@@ -16,16 +16,19 @@ data class PermissionSnapshot(
     val contactsGranted: Boolean,
     val photosAccess: MediaAccessLevel,
     val videosAccess: MediaAccessLevel,
+    val audioGranted: Boolean = false,
     val notificationsGranted: Boolean
 ) {
     fun hasRequiredPermissions(
         includeContacts: Boolean,
         includePhotos: Boolean,
-        includeVideos: Boolean
+        includeVideos: Boolean,
+        includeAudio: Boolean = false
     ): Boolean {
         if (includeContacts && !contactsGranted) return false
         if (includePhotos && photosAccess == MediaAccessLevel.NONE) return false
         if (includeVideos && videosAccess == MediaAccessLevel.NONE) return false
+        if (includeAudio && !audioGranted) return false
         return true
     }
 
@@ -80,10 +83,17 @@ object PermissionHelper {
             else -> MediaAccessLevel.NONE
         }
 
+        val audioGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            isGranted(context, Manifest.permission.READ_MEDIA_AUDIO)
+        } else {
+            isGranted(context, Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+
         return PermissionSnapshot(
             contactsGranted = contacts,
             photosAccess = photosAccess,
             videosAccess = videosAccess,
+            audioGranted = audioGranted,
             notificationsGranted = notifications
         )
     }
@@ -91,7 +101,8 @@ object PermissionHelper {
     fun requiredPermissionsFor(
         includeContacts: Boolean,
         includePhotos: Boolean,
-        includeVideos: Boolean
+        includeVideos: Boolean,
+        includeAudio: Boolean = false
     ): Array<String> {
         val list = linkedSetOf<String>()
         if (includeContacts) {
@@ -104,6 +115,9 @@ object PermissionHelper {
             if (includeVideos) {
                 list.add(Manifest.permission.READ_MEDIA_VIDEO)
             }
+            if (includeAudio) {
+                list.add(Manifest.permission.READ_MEDIA_AUDIO)
+            }
             if ((includePhotos || includeVideos) &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
             ) {
@@ -111,7 +125,7 @@ object PermissionHelper {
             }
             list.add(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            if (includePhotos || includeVideos) {
+            if (includePhotos || includeVideos || includeAudio) {
                 list.add(Manifest.permission.READ_EXTERNAL_STORAGE)
             }
         }

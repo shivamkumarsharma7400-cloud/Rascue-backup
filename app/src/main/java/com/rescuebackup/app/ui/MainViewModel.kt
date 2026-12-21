@@ -15,6 +15,7 @@ import com.rescuebackup.app.backup.BackupOptions
 import com.rescuebackup.app.backup.BackupProgress
 import com.rescuebackup.app.backup.BackupStateHolder
 import com.rescuebackup.app.backup.BackupStep
+import com.rescuebackup.app.backup.MediaBucketInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,7 +50,8 @@ enum class HomeValidationError {
     PASSWORD_EMPTY,
     PASSWORD_MISMATCH,
     FOLDER_NOT_SELECTED,
-    WHATSAPP_NOT_SELECTED
+    WHATSAPP_NOT_SELECTED,
+    DOCUMENTS_NOT_SELECTED
 }
 
 data class MainUiState(
@@ -59,10 +61,18 @@ data class MainUiState(
     val includeContacts: Boolean = true,
     val includePhotos: Boolean = true,
     val includeVideos: Boolean = false,
+    val includeAudio: Boolean = false,
+    val includeDocuments: Boolean = false,
     val includeWhatsAppChats: Boolean = false,
     val includeActivityReports: Boolean = false,
     val usageAccessGranted: Boolean = false,
     val whatsAppChatUris: List<String> = emptyList(),
+    val documentUris: List<String> = emptyList(),
+    val availableBuckets: List<MediaBucketInfo> = emptyList(),
+    val excludedPhotoBuckets: Set<String> = emptySet(),
+    val excludedVideoBuckets: Set<String> = emptySet(),
+    val showBucketPicker: Boolean = false,
+    val batteryPercent: Int? = null,
     val targetFolderUri: String? = null,
     val targetFolderLabel: String = "",
     val protectWithPassword: Boolean = false,
@@ -89,9 +99,14 @@ data class MainUiState(
         includeContacts = includeContacts,
         includePhotos = includePhotos,
         includeVideos = includeVideos,
+        includeAudio = includeAudio,
+        includeDocuments = includeDocuments,
         includeWhatsAppChats = includeWhatsAppChats,
         includeActivityReports = includeActivityReports,
         whatsAppChatUris = whatsAppChatUris,
+        documentUris = documentUris,
+        excludedPhotoBuckets = excludedPhotoBuckets,
+        excludedVideoBuckets = excludedVideoBuckets,
         targetFolderUri = targetFolderUri,
         password = if (backupMode == BackupMode.ZIP && protectWithPassword && password.isNotEmpty()) {
             password
@@ -118,6 +133,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     BackupStep.WHATSAPP,
                     BackupStep.PHOTOS,
                     BackupStep.VIDEOS,
+                    BackupStep.AUDIO,
+                    BackupStep.DOCUMENTS,
                     BackupStep.ACTIVITY_REPORT,
                     BackupStep.FINALIZING,
                     BackupStep.CANCELLING -> {
@@ -159,10 +176,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val context = getApplication<Application>()
         val snapshot = PermissionHelper.getSnapshot(context)
         val usageGranted = ActivityReportCollector.hasUsageAccess(context)
+        val battery = BackupEstimator.getBatteryLevelPercent(context)
         _uiState.update {
             it.copy(
                 permissions = snapshot,
                 usageAccessGranted = usageGranted,
+                batteryPercent = battery,
                 estimate = it.estimate.copy(isLoading = true)
             )
         }
@@ -173,7 +192,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 canReadImages = snapshot.photosAccess != MediaAccessLevel.NONE,
                 canReadVideos = snapshot.videosAccess != MediaAccessLevel.NONE
             )
-            _uiState.update { it.copy(estimate = estimate) }
+            val buckets = BackupEstimator.scanMediaBuckets(
+                context = context,
+                canReadImages = snapshot.photosAccess != MediaAccessLevel.NONE,
+                canReadVideos = snapshot.videosAccess != MediaAccessLevel.NONE
+            )
+            _uiState.update { it.copy(estimate = estimate, availableBuckets = buckets) }
         }
     }
 
@@ -207,6 +231,59 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setIncludeVideos(enabled: Boolean) {
         _uiState.update { it.copy(includeVideos = enabled, homeError = null) }
+    }
+
+    fun setIncludeAudio(enabled: Boolean) {
+        _uiState.update { it.copy(includeAudio = enabled, homeError = null) }
+    }
+
+    fun setIncludeDocuments(enabled: Boolean) {
+        _uiState.update { it.copy(includeDocuments = enabled, homeError = null) }
+    }
+
+    fun setDocumentUris(uris: List<Uri>) {
+        _uiState.update {
+            it.copy(
+                includeDocuments = if (uris.isNotEmpty()) true else it.includeDocuments,
+                documentUris = uris.map { u -> u.toString() },
+                homeError = null
+            )
+        }
+    }
+
+    fun openBucketPicker() {
+        _uiState.update { it.copy(showBucketPicker = true) }
+    }
+
+    fun dismissBucketPicker() {
+        _uiState.update { it.copy(showBucketPicker = false) }
+    }
+
+    fun toggleBucketIncluded(bucket: MediaBucketInfo) {
+        _uiState.update { state ->
+            if (bucket.isVideo) {
+                val next = state.excludedVideoBuckets.toMutableSet()
+                if (!next.add(bucket.name)) next.remove(bucket.name)
+                state.copy(excludedVideoBuckets = next)
+            } else {
+                val next = state.excludedPhotoBuckets.toMutableSet()
+                if (!next.add(bucket.name)) next.remove(bucket.name)
+                state.copy(excludedPhotoBuckets = next)
+            }
+        }
+    }
+
+    fun selectAllBuckets() {
+        _uiState.update { it.copy(excludedPhotoBuckets = emptySet(), excludedVideoBuckets = emptySet()) }
+    }
+
+    fun skipAllBuckets() {
+        _uiState.update { state ->
+            state.copy(
+                excludedPhotoBuckets = state.availableBuckets.filter { !it.isVideo }.map { it.name }.toSet(),
+                excludedVideoBuckets = state.availableBuckets.filter { it.isVideo }.map { it.name }.toSet()
+            )
+        }
     }
 
     fun setIncludeWhatsAppChats(enabled: Boolean) {
@@ -257,10 +334,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!state.includeContacts &&
             !state.includePhotos &&
             !state.includeVideos &&
+            !state.includeAudio &&
+            !state.includeDocuments &&
             !state.includeWhatsAppChats &&
             !state.includeActivityReports
         ) {
             _uiState.update { it.copy(homeError = HomeValidationError.NONE_SELECTED) }
+            return
+        }
+        if (state.includeDocuments && state.documentUris.isEmpty()) {
+            _uiState.update { it.copy(homeError = HomeValidationError.DOCUMENTS_NOT_SELECTED) }
             return
         }
         if (state.includeWhatsAppChats && state.whatsAppChatUris.isEmpty()) {
@@ -322,7 +405,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val hasAllNeeded = snapshot.hasRequiredPermissions(
             includeContacts = state.includeContacts,
             includePhotos = state.includePhotos,
-            includeVideos = state.includeVideos
+            includeVideos = state.includeVideos,
+            includeAudio = state.includeAudio
         )
         _uiState.update {
             it.copy(

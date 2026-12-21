@@ -1,14 +1,27 @@
 # Changelog
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- **Audio & Recordings backup** (`Audio/YYYY/MM-MonthName/` with `READ_MEDIA_AUDIO` on Android 13+).
+- **Documents backup** (`Documents/` via multi-select SAF picker for PDF, Office, TXT, CSV, and other files without needing `MANAGE_EXTERNAL_STORAGE`).
+- **Selective Album Picker (`Select / Skip Albums`):** Choose exactly which Photo/Video folders to include or skip (e.g., keep `Camera`, skip `Stickers`/`GIFs`) with per-album counts, sizes, and `Select All` / `Skip All` shortcuts.
+- **Low Battery Safety Warning:** Alerts the user if battery level is under 15% before starting a large backup.
+
+## [1.2.0] - 2026-12-21
+
+### Added
+- **Dual backup modes:** `ZIP Archive` (Zip64, AES-256 optional, `fsync()` + EOCD integrity verification) and `Direct Folder` (streams directly to USB OTG / SD card / folder with zero extra phone storage).
+- **1 MB I/O buffer** across backup engine and SAF exporter for faster flash/USB writes.
+- **WhatsApp Chats (text `.txt` only):** Parses exported Android/iOS chat files into `WhatsApp_Chats/raw/`, Excel-ready UTF-8 BOM `parsed/*.csv`, and `chats_index.txt`.
+- **Activity Reports (`Activity_Reports/`):** Device specs, CPU, RAM, Storage, Battery, Display, Local IP, Installed Apps, plus Screen Time & Data Usage when Usage Access is enabled.
+- **Minimal Offline Laptop Dashboard (`OPEN_DASHBOARD.html` + `dashboard_data.js`):** Clean pure Black & White theme, 7-digit OTP lock, instant global search, folder filter, real image/video thumbnail previews with click-to-open viewer.
+- **7-digit OTP access gate** before launching backups and redesigned SIM/vault adaptive vector app icon.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added
-- Single-activity Jetpack Compose + Material 3 app with high-contrast UI, large touch targets, dark mode, and landscape/small-screen support.
-- English (`en`) and Hindi (`hi`) UI localization with an in-app language toggle and bilingual `README_RESTORE.txt`.
-- One-tap emergency backup flow: Home → Permissions (including Android 14+ partial photo access handling) → Foreground Service Progress → Done → Restore instructions.
-- Streaming ZIP engine powered by `zip4j` with Zip64 (>4 GB) support, optional AES-256 password encryption, zero-staging memory-efficient streaming, `STORED` media entries, and `DEFLATE` text entries.
-- Full Contacts export (`contacts.vcf` via system vCard provider, UTF-8 BOM `contacts.csv`, and `contacts_readable.txt`).
-- Date-organized `Photos/` and optional `Videos/` layout (`YYYY/MM-MonthName/`, `Screenshots/`, `Undated/`) with filename sanitization, duplicate renaming, and preserved modified timestamps.
-- Export options: Storage Access Framework (`ACTION_CREATE_DOCUMENT`) for USB OTG/SD/Downloads, one-tap `MediaStore.Downloads` (Android 10+), and `FileProvider` share sheet.
-- JUnit unit tests for ZIP pathing, filename sanitization, duplicate handling, CSV escaping, and `backup_info.txt` generation.
-- GitHub Actions workflow (`build-apk.yml`) that runs unit tests, builds debug & release APKs with automatic fallback signing, checks for zero `INTERNET` permission, uploads artifacts, and publishes GitHub Releases on `main`.
+- Single-activity Jetpack Compose + Material 3 offline Android app (no `INTERNET` permission).
+- English (`en`) and Hindi (`hi`) UI localization with in-app toggle and bilingual `README_RESTORE.txt`.
+- Contacts export (`contacts.vcf`, UTF-8 BOM `contacts.csv`, `contacts_readable.txt`) and date-organized `Photos/` & `Videos/`.
+- JUnit unit tests and GitHub Actions APK build/release pipeline.
