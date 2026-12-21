@@ -18,6 +18,7 @@ data class BackupOptions(
     val includePhotos: Boolean = true,
     val includeVideos: Boolean = false,
     val includeWhatsAppChats: Boolean = false,
+    val includeActivityReports: Boolean = false,
     val whatsAppChatUris: List<String> = emptyList(),
     val targetFolderUri: String? = null,
     val password: String? = null
@@ -63,6 +64,7 @@ enum class BackupStep {
     WHATSAPP,
     PHOTOS,
     VIDEOS,
+    ACTIVITY_REPORT,
     FINALIZING,
     CANCELLING,
     COMPLETED,
@@ -94,7 +96,9 @@ data class BackupResult(
     val zipSizeBytes: Long,
     val durationMillis: Long,
     val isEncrypted: Boolean,
-    val footerVerified: Boolean = false
+    val footerVerified: Boolean = false,
+    val activityReportIncluded: Boolean = false,
+    val dashboardIncluded: Boolean = true
 )
 
 data class BackupProgress(
@@ -120,6 +124,7 @@ data class BackupProgress(
             step == BackupStep.WHATSAPP ||
             step == BackupStep.PHOTOS ||
             step == BackupStep.VIDEOS ||
+            step == BackupStep.ACTIVITY_REPORT ||
             step == BackupStep.FINALIZING ||
             step == BackupStep.CANCELLING
 

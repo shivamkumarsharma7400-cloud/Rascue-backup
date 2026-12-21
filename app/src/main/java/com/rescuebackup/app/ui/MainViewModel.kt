@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rescuebackup.app.backup.AccessPinHelper
+import com.rescuebackup.app.backup.ActivityReportCollector
 import com.rescuebackup.app.backup.BackupEstimate
 import com.rescuebackup.app.backup.BackupEstimator
 import com.rescuebackup.app.backup.BackupFileExporter
@@ -59,6 +60,8 @@ data class MainUiState(
     val includePhotos: Boolean = true,
     val includeVideos: Boolean = false,
     val includeWhatsAppChats: Boolean = false,
+    val includeActivityReports: Boolean = false,
+    val usageAccessGranted: Boolean = false,
     val whatsAppChatUris: List<String> = emptyList(),
     val targetFolderUri: String? = null,
     val targetFolderLabel: String = "",
@@ -87,6 +90,7 @@ data class MainUiState(
         includePhotos = includePhotos,
         includeVideos = includeVideos,
         includeWhatsAppChats = includeWhatsAppChats,
+        includeActivityReports = includeActivityReports,
         whatsAppChatUris = whatsAppChatUris,
         targetFolderUri = targetFolderUri,
         password = if (backupMode == BackupMode.ZIP && protectWithPassword && password.isNotEmpty()) {
@@ -114,6 +118,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     BackupStep.WHATSAPP,
                     BackupStep.PHOTOS,
                     BackupStep.VIDEOS,
+                    BackupStep.ACTIVITY_REPORT,
                     BackupStep.FINALIZING,
                     BackupStep.CANCELLING -> {
                         if (_uiState.value.currentScreen != AppScreen.PROGRESS &&
@@ -153,9 +158,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshPermissionsAndEstimate() {
         val context = getApplication<Application>()
         val snapshot = PermissionHelper.getSnapshot(context)
+        val usageGranted = ActivityReportCollector.hasUsageAccess(context)
         _uiState.update {
             it.copy(
                 permissions = snapshot,
+                usageAccessGranted = usageGranted,
                 estimate = it.estimate.copy(isLoading = true)
             )
         }
@@ -206,6 +213,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(includeWhatsAppChats = enabled, homeError = null) }
     }
 
+    fun setIncludeActivityReports(enabled: Boolean) {
+        _uiState.update {
+            it.copy(
+                includeActivityReports = enabled,
+                usageAccessGranted = ActivityReportCollector.hasUsageAccess(getApplication()),
+                homeError = null
+            )
+        }
+    }
+
     fun setWhatsAppChatUris(uris: List<Uri>) {
         _uiState.update {
             it.copy(
@@ -240,7 +257,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!state.includeContacts &&
             !state.includePhotos &&
             !state.includeVideos &&
-            !state.includeWhatsAppChats
+            !state.includeWhatsAppChats &&
+            !state.includeActivityReports
         ) {
             _uiState.update { it.copy(homeError = HomeValidationError.NONE_SELECTED) }
             return

@@ -191,6 +191,14 @@ fun DoneScreen(
                             color = CoderColors.TerminalGreen
                         )
                     }
+                    if (result.activityReportIncluded) {
+                        Text(
+                            text = stringResource(R.string.done_activity_included),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
+                            color = CoderColors.Cyan
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.done_photos_saved, result.photosSaved),
                         fontFamily = FontFamily.Monospace,
@@ -221,6 +229,12 @@ fun DoneScreen(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                         color = CoderColors.TextSecondary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.done_dashboard_tip),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CoderColors.Cyan
                     )
                     if (result.isEncrypted) {
                         Spacer(Modifier.height(4.dp))

@@ -119,6 +119,13 @@
     <string name="home_whatsapp_selected">%1$d chat text file(s) ready</string>
     <string name="home_whatsapp_hint">Export in WhatsApp: Chat → ⋮ → More → Export chat → Without media, then pick the .txt files here.</string>
     <string name="home_whatsapp_missing">Please pick at least one WhatsApp .txt file or turn off WhatsApp Chats.</string>
+    <string name="home_include_activity">Activity Reports (Device, Screen Time, Data, Apps)</string>
+    <string name="home_activity_usage_hint">Includes About Phone, CPU, RAM, Battery, Display, Local IP, Installed Apps. For Screen Time &amp; Data Usage, enable Usage Access below (IMEI &amp; Wi-Fi passwords are blocked by Android).</string>
+    <string name="home_open_usage_access">Open Usage Access Settings</string>
+    <string name="home_usage_access_ok">Usage Access: ALLOWED</string>
+    <string name="progress_step_activity">Generating Activity &amp; Device Reports…</string>
+    <string name="done_activity_included">Activity Reports: Included (Activity_Reports/)</string>
+    <string name="done_dashboard_tip">On your laptop, extract/open the backup and double-click OPEN_DASHBOARD.html for an instant searchable offline dashboard.</string>
     <string name="pin_gate_title">AUTH :: 7-DIGIT KEY</string>
     <string name="pin_gate_subtitle">Enter your 7-digit access code to unlock sequence.</string>
     <string name="pin_gate_invalid">ACCESS DENIED // Invalid 7-digit code</string>

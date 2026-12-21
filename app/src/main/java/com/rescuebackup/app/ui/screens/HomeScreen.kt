@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -87,6 +88,8 @@ fun HomeScreen(
     onToggleVideos: (Boolean) -> Unit,
     onToggleWhatsApp: (Boolean) -> Unit,
     onPickWhatsAppFiles: () -> Unit,
+    onToggleActivityReports: (Boolean) -> Unit,
+    onOpenUsageAccess: () -> Unit,
     onTogglePassword: (Boolean) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
@@ -411,6 +414,47 @@ fun HomeScreen(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp
                         )
+                    }
+                }
+                ToggleRow(
+                    checked = state.includeActivityReports,
+                    onCheckedChange = onToggleActivityReports,
+                    icon = Icons.Outlined.Assessment,
+                    label = stringResource(R.string.home_include_activity),
+                    codeTag = "SYS"
+                )
+                if (state.includeActivityReports) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.home_activity_usage_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CoderColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (state.usageAccessGranted) {
+                        Text(
+                            text = "● ${stringResource(R.string.home_usage_access_ok)}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CoderColors.TerminalGreen,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    } else {
+                        OutlinedButton(
+                            onClick = onOpenUsageAccess,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_open_usage_access),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }

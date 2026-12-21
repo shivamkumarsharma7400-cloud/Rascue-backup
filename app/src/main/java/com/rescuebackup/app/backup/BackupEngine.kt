@@ -64,6 +64,10 @@ class BackupEngine(private val context: Context) {
         }
 
         val skippedFiles = mutableListOf<SkippedFile>()
+        val dashboardContacts = mutableListOf<ContactRecord>()
+        val dashboardMedia = mutableListOf<DashboardMediaRef>()
+        val dashboardChats = mutableListOf<DashboardChatPayload>()
+        var activityBundle: ActivityReportBundle? = null
         val bytesWritten = AtomicLong(0L)
         var lastEmitElapsed = 0L
 
@@ -199,6 +203,7 @@ class BackupEngine(private val context: Context) {
                     zos.closeEntry()
 
                     val records = ContactsExporter.loadContactRecords(context)
+                    dashboardContacts.addAll(records)
                     checkCancelled()
 
                     bytesWritten.addAndGet(
@@ -240,6 +245,13 @@ class BackupEngine(private val context: Context) {
                         if (result != null) {
                             val (summary, rawText, csvText) = result
                             currentEntryName = "WhatsApp_Chats/raw/${summary.chatName}.txt"
+                            dashboardChats.add(
+                                DashboardChatPayload(
+                                    chatName = summary.chatName,
+                                    messageCount = summary.messageCount,
+                                    messages = WhatsAppChatParser.parseMessages(rawText)
+                                )
+                            )
                             bytesWritten.addAndGet(
                                 writeTextEntry(
                                     zos = zos,
@@ -309,6 +321,15 @@ class BackupEngine(private val context: Context) {
                         if (written != null) {
                             photosSaved++
                             totalMediaBytes += written
+                            dashboardMedia.add(
+                                DashboardMediaRef(
+                                    path = entryPath,
+                                    name = entryPath.substringAfterLast('/'),
+                                    folder = entryPath.substringBeforeLast('/'),
+                                    sizeBytes = written,
+                                    isVideo = false
+                                )
+                            )
                         }
                         photosDone = index + 1
                         emit()
@@ -349,6 +370,15 @@ class BackupEngine(private val context: Context) {
                         if (written != null) {
                             videosSaved++
                             totalMediaBytes += written
+                            dashboardMedia.add(
+                                DashboardMediaRef(
+                                    path = entryPath,
+                                    name = entryPath.substringAfterLast('/'),
+                                    folder = entryPath.substringBeforeLast('/'),
+                                    sizeBytes = written,
+                                    isVideo = true
+                                )
+                            )
                         }
                         videosDone = index + 1
                         emit()
@@ -356,8 +386,104 @@ class BackupEngine(private val context: Context) {
                     emit(force = true)
                 }
 
-                // backup_info.txt
+                // Activity Reports (optional)
+                if (options.includeActivityReports) {
+                    currentStep = BackupStep.ACTIVITY_REPORT
+                    currentEntryName = "Activity_Reports/device_info.txt"
+                    emit(force = true)
+                    val bundle = ActivityReportCollector.collect(context)
+                    activityBundle = bundle
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Activity_Reports/device_info.txt",
+                            content = ActivityReportCollector.formatDeviceInfoText(bundle),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Activity_Reports/screen_time_summary.txt",
+                            content = ActivityReportCollector.formatScreenTimeSummary(bundle),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Activity_Reports/screen_time_7d.csv",
+                            content = ActivityReportCollector.formatScreenTimeCsv(bundle.screenTime7Days),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Activity_Reports/screen_time_30d.csv",
+                            content = ActivityReportCollector.formatScreenTimeCsv(bundle.screenTime30Days),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Activity_Reports/data_usage.txt",
+                            content = ActivityReportCollector.formatDataUsageText(bundle.dataUsage),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Activity_Reports/installed_apps.csv",
+                            content = ActivityReportCollector.formatInstalledAppsCsv(bundle.installedApps),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                }
+
+                // Offline Laptop Dashboard (OPEN_DASHBOARD.html + dashboard_data.js)
                 currentStep = BackupStep.FINALIZING
+                currentEntryName = "OPEN_DASHBOARD.html"
+                emit(force = true)
+                val dashboardJs = OfflineDashboardGenerator.buildDashboardDataJs(
+                    createdAtMillis = startWallMillis,
+                    backupModeLabel = "ZIP (Zip64)",
+                    deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}",
+                    androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                    contacts = dashboardContacts,
+                    media = dashboardMedia,
+                    chats = dashboardChats,
+                    activityReport = activityBundle,
+                    skippedFiles = skippedFiles
+                )
+                bytesWritten.addAndGet(
+                    writeTextEntry(
+                        zos = zos,
+                        path = "dashboard_data.js",
+                        content = dashboardJs,
+                        modifiedMillis = startWallMillis,
+                        isEncrypted = isEncrypted
+                    )
+                )
+                bytesWritten.addAndGet(
+                    writeTextEntry(
+                        zos = zos,
+                        path = "OPEN_DASHBOARD.html",
+                        content = OfflineDashboardGenerator.buildDashboardHtml(),
+                        modifiedMillis = startWallMillis,
+                        isEncrypted = isEncrypted
+                    )
+                )
+
+                // backup_info.txt
                 currentEntryName = "backup_info.txt"
                 emit(force = true)
                 val infoText = BackupPathHelper.buildBackupInfoText(
@@ -405,7 +531,9 @@ class BackupEngine(private val context: Context) {
                 zipSizeBytes = zipFile.length(),
                 durationMillis = durationMillis,
                 isEncrypted = isEncrypted,
-                footerVerified = true
+                footerVerified = true,
+                activityReportIncluded = activityBundle != null,
+                dashboardIncluded = true
             )
         } catch (cancelled: BackupCancelledException) {
             zipFile.delete()
@@ -436,6 +564,10 @@ class BackupEngine(private val context: Context) {
 
         val writer = SafFolderWriter(context, treeUri, rootFolderName)
         val skippedFiles = mutableListOf<SkippedFile>()
+        val dashboardContacts = mutableListOf<ContactRecord>()
+        val dashboardMedia = mutableListOf<DashboardMediaRef>()
+        val dashboardChats = mutableListOf<DashboardChatPayload>()
+        var activityBundle: ActivityReportBundle? = null
         val bytesWritten = AtomicLong(0L)
         var lastEmitElapsed = 0L
 
@@ -551,6 +683,7 @@ class BackupEngine(private val context: Context) {
             }
             checkCancelled()
             val records = ContactsExporter.loadContactRecords(context)
+            dashboardContacts.addAll(records)
             bytesWritten.addAndGet(
                 writer.writeBytes(
                     "Contacts/contacts.csv",
@@ -586,6 +719,13 @@ class BackupEngine(private val context: Context) {
                 if (result != null) {
                     val (summary, rawText, csvText) = result
                     currentEntryName = "WhatsApp_Chats/raw/${summary.chatName}.txt"
+                    dashboardChats.add(
+                        DashboardChatPayload(
+                            chatName = summary.chatName,
+                            messageCount = summary.messageCount,
+                            messages = WhatsAppChatParser.parseMessages(rawText)
+                        )
+                    )
                     bytesWritten.addAndGet(
                         writer.writeBytes(
                             "WhatsApp_Chats/raw/${summary.chatName}.txt",
@@ -648,6 +788,15 @@ class BackupEngine(private val context: Context) {
                         )
                         photosSaved++
                         totalMediaBytes += written
+                        dashboardMedia.add(
+                            DashboardMediaRef(
+                                path = entryPath,
+                                name = entryPath.substringAfterLast('/'),
+                                folder = entryPath.substringBeforeLast('/'),
+                                sizeBytes = written,
+                                isVideo = false
+                            )
+                        )
                     } ?: skippedFiles.add(SkippedFile(entryPath, "Input stream unavailable"))
                 } catch (cancelled: BackupCancelledException) {
                     throw cancelled
@@ -692,6 +841,15 @@ class BackupEngine(private val context: Context) {
                         )
                         videosSaved++
                         totalMediaBytes += written
+                        dashboardMedia.add(
+                            DashboardMediaRef(
+                                path = entryPath,
+                                name = entryPath.substringAfterLast('/'),
+                                folder = entryPath.substringBeforeLast('/'),
+                                sizeBytes = written,
+                                isVideo = true
+                            )
+                        )
                     } ?: skippedFiles.add(SkippedFile(entryPath, "Input stream unavailable"))
                 } catch (cancelled: BackupCancelledException) {
                     throw cancelled
@@ -704,8 +862,88 @@ class BackupEngine(private val context: Context) {
             emit(force = true)
         }
 
-        // backup_info.txt
+        // Activity Reports (optional)
+        if (options.includeActivityReports) {
+            currentStep = BackupStep.ACTIVITY_REPORT
+            currentEntryName = "Activity_Reports/device_info.txt"
+            emit(force = true)
+            val bundle = ActivityReportCollector.collect(context)
+            activityBundle = bundle
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Activity_Reports/device_info.txt",
+                    "text/plain",
+                    ActivityReportCollector.formatDeviceInfoText(bundle).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Activity_Reports/screen_time_summary.txt",
+                    "text/plain",
+                    ActivityReportCollector.formatScreenTimeSummary(bundle).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Activity_Reports/screen_time_7d.csv",
+                    "text/csv",
+                    ActivityReportCollector.formatScreenTimeCsv(bundle.screenTime7Days).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Activity_Reports/screen_time_30d.csv",
+                    "text/csv",
+                    ActivityReportCollector.formatScreenTimeCsv(bundle.screenTime30Days).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Activity_Reports/data_usage.txt",
+                    "text/plain",
+                    ActivityReportCollector.formatDataUsageText(bundle.dataUsage).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Activity_Reports/installed_apps.csv",
+                    "text/csv",
+                    ActivityReportCollector.formatInstalledAppsCsv(bundle.installedApps).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+        }
+
+        // Offline Laptop Dashboard
         currentStep = BackupStep.FINALIZING
+        currentEntryName = "OPEN_DASHBOARD.html"
+        emit(force = true)
+        val dashboardJs = OfflineDashboardGenerator.buildDashboardDataJs(
+            createdAtMillis = startWallMillis,
+            backupModeLabel = "DIRECT FOLDER (No ZIP)",
+            deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}",
+            androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            contacts = dashboardContacts,
+            media = dashboardMedia,
+            chats = dashboardChats,
+            activityReport = activityBundle,
+            skippedFiles = skippedFiles
+        )
+        bytesWritten.addAndGet(
+            writer.writeBytes(
+                "dashboard_data.js",
+                "application/javascript",
+                dashboardJs.toByteArray(StandardCharsets.UTF_8)
+            )
+        )
+        bytesWritten.addAndGet(
+            writer.writeBytes(
+                "OPEN_DASHBOARD.html",
+                "text/html",
+                OfflineDashboardGenerator.buildDashboardHtml().toByteArray(StandardCharsets.UTF_8)
+            )
+        )
+
+        // backup_info.txt
         currentEntryName = "backup_info.txt"
         emit(force = true)
         val infoText = BackupPathHelper.buildBackupInfoText(
@@ -743,7 +981,9 @@ class BackupEngine(private val context: Context) {
             zipSizeBytes = bytesWritten.get(),
             durationMillis = durationMillis,
             isEncrypted = false,
-            footerVerified = true
+            footerVerified = true,
+            activityReportIncluded = activityBundle != null,
+            dashboardIncluded = true
         )
     }
 

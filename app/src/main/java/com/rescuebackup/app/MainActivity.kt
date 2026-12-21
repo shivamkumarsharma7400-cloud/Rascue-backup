@@ -184,6 +184,8 @@ class MainActivity : AppCompatActivity() {
                             onPickWhatsAppFiles = {
                                 pickWhatsAppChatsLauncher.launch(arrayOf("text/plain"))
                             },
+                            onToggleActivityReports = viewModel::setIncludeActivityReports,
+                            onOpenUsageAccess = { openUsageAccessSettings() },
                             onTogglePassword = viewModel::setProtectWithPassword,
                             onPasswordChange = viewModel::setPassword,
                             onConfirmPasswordChange = viewModel::setConfirmPassword,
@@ -255,6 +257,8 @@ class MainActivity : AppCompatActivity() {
                                     onPickWhatsAppFiles = {
                                         pickWhatsAppChatsLauncher.launch(arrayOf("text/plain"))
                                     },
+                                    onToggleActivityReports = viewModel::setIncludeActivityReports,
+                                    onOpenUsageAccess = { openUsageAccessSettings() },
                                     onTogglePassword = viewModel::setProtectWithPassword,
                                     onPasswordChange = viewModel::setPassword,
                                     onConfirmPasswordChange = viewModel::setConfirmPassword,
@@ -297,6 +301,14 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         } catch (_: Exception) {
             // Safe fallback if Settings screen cannot be resolved
+        }
+    }
+
+    private fun openUsageAccessSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        } catch (_: Exception) {
+            openAppSettings()
         }
     }
 

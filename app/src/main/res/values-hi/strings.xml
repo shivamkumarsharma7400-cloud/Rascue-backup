@@ -119,6 +119,13 @@
     <string name="home_whatsapp_selected">%1$d चैट टेक्स्ट फ़ाइल तैयार हैं</string>
     <string name="home_whatsapp_hint">WhatsApp में: Chat → ⋮ → More → Export chat → Without media करें, फिर यहाँ .txt फ़ाइल चुनें।</string>
     <string name="home_whatsapp_missing">कृपया कम से कम एक WhatsApp .txt फ़ाइल चुनें या यह विकल्प बंद करें।</string>
+    <string name="home_include_activity">Activity Reports (फ़ोन जानकारी, Screen Time, Data, Apps)</string>
+    <string name="home_activity_usage_hint">About Phone, CPU, RAM, Battery, Display, Local IP, Installed Apps शामिल। Screen Time व Data Usage के लिए नीचे Usage Access चालू करें (IMEI व Wi-Fi पासवर्ड Android द्वारा लॉक हैं)।</string>
+    <string name="home_open_usage_access">Usage Access सेटिंग्स खोलें</string>
+    <string name="home_usage_access_ok">Usage Access: चालू है</string>
+    <string name="progress_step_activity">Activity और Device रिपोर्ट बन रही है…</string>
+    <string name="done_activity_included">Activity Reports: शामिल (Activity_Reports/)</string>
+    <string name="done_dashboard_tip">लैपटॉप पर Extract/ओपन करने के बाद OPEN_DASHBOARD.html पर डबल-क्लिक करें — सारा डेटा एक सर्च-फ्रेंडली ऑफ़लाइन डैशबोर्ड में दिखेगा।</string>
     <string name="pin_gate_title">AUTH :: 7-DIGIT KEY</string>
     <string name="pin_gate_subtitle">आगे बढ़ने के लिए 7 अंकों का एक्सेस कोड डालें।</string>
     <string name="pin_gate_invalid">ACCESS DENIED // गलत कोड</string>

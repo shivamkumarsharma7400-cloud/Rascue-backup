@@ -38,6 +38,7 @@ class BackupForegroundService : Service() {
         const val EXTRA_INCLUDE_PHOTOS = "extra_include_photos"
         const val EXTRA_INCLUDE_VIDEOS = "extra_include_videos"
         const val EXTRA_INCLUDE_WHATSAPP = "extra_include_whatsapp"
+        const val EXTRA_INCLUDE_ACTIVITY = "extra_include_activity"
         const val EXTRA_WHATSAPP_URIS = "extra_whatsapp_uris"
         const val EXTRA_TARGET_FOLDER_URI = "extra_target_folder_uri"
         const val EXTRA_PASSWORD = "extra_password"
@@ -65,6 +66,7 @@ class BackupForegroundService : Service() {
                 putExtra(EXTRA_INCLUDE_PHOTOS, options.includePhotos)
                 putExtra(EXTRA_INCLUDE_VIDEOS, options.includeVideos)
                 putExtra(EXTRA_INCLUDE_WHATSAPP, options.includeWhatsAppChats)
+                putExtra(EXTRA_INCLUDE_ACTIVITY, options.includeActivityReports)
                 putStringArrayListExtra(EXTRA_WHATSAPP_URIS, ArrayList(options.whatsAppChatUris))
                 if (!options.targetFolderUri.isNullOrEmpty()) {
                     putExtra(EXTRA_TARGET_FOLDER_URI, options.targetFolderUri)
@@ -121,6 +123,7 @@ class BackupForegroundService : Service() {
                     includePhotos = intent.getBooleanExtra(EXTRA_INCLUDE_PHOTOS, true),
                     includeVideos = intent.getBooleanExtra(EXTRA_INCLUDE_VIDEOS, false),
                     includeWhatsAppChats = intent.getBooleanExtra(EXTRA_INCLUDE_WHATSAPP, false),
+                    includeActivityReports = intent.getBooleanExtra(EXTRA_INCLUDE_ACTIVITY, false),
                     whatsAppChatUris = intent.getStringArrayListExtra(EXTRA_WHATSAPP_URIS)?.toList().orEmpty(),
                     targetFolderUri = intent.getStringExtra(EXTRA_TARGET_FOLDER_URI),
                     password = intent.getStringExtra(EXTRA_PASSWORD)
@@ -236,6 +239,7 @@ class BackupForegroundService : Service() {
                 progress.videosDone,
                 progress.videosTotal
             )
+            BackupStep.ACTIVITY_REPORT -> getString(R.string.progress_step_activity)
             BackupStep.FINALIZING -> getString(R.string.progress_step_finalizing)
             BackupStep.CANCELLING -> getString(R.string.progress_step_cancelling)
             else -> getString(R.string.progress_step_preparing)

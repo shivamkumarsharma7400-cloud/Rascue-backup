@@ -146,6 +146,7 @@ fun ProgressScreen(
                 BackupStep.WHATSAPP -> stringResource(R.string.progress_step_whatsapp)
                 BackupStep.PHOTOS -> stringResource(R.string.progress_step_photos)
                 BackupStep.VIDEOS -> stringResource(R.string.progress_step_videos)
+                BackupStep.ACTIVITY_REPORT -> stringResource(R.string.progress_step_activity)
                 BackupStep.FINALIZING -> stringResource(R.string.progress_step_finalizing)
                 BackupStep.CANCELLING -> stringResource(R.string.progress_step_cancelling)
                 else -> stringResource(R.string.progress_step_preparing)
