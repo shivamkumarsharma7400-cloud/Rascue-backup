@@ -1,0 +1,120 @@
+name: Build Rescue Backup APK
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Test & Build Debug/Release APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Configure release signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${RUNNER_TEMP}/rescuebackup-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "### Release Signing Mode" >> "$GITHUB_STEP_SUMMARY"
+            echo "Signed using repository **GitHub Secrets** keystore. Future builds using the same keystore will be update-compatible." >> "$GITHUB_STEP_SUMMARY"
+          else
+            GENERATED_PASS=$(openssl rand -hex 16)
+            GENERATED_ALIAS="rescuebackup"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -storepass "$GENERATED_PASS" \
+              -alias "$GENERATED_ALIAS" \
+              -keypass "$GENERATED_PASS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Rescue Backup CI, O=RescueBackup, C=US"
+            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$GENERATED_PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$GENERATED_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$GENERATED_PASS" >> "$GITHUB_ENV"
+            echo "### Release Signing Mode" >> "$GITHUB_STEP_SUMMARY"
+            echo "> **Warning:** Signed using an **ephemeral keytool-generated keystore** because signing secrets (\`KEYSTORE_BASE64\`, \`KEYSTORE_PASSWORD\`, \`KEY_ALIAS\`, \`KEY_PASSWORD\`) are not set. The APK is installable, **but future builds will NOT be update-compatible** (you would need to uninstall the old version before installing a new one)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run unit tests and build APKs
+        run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
+
+      - name: Rename APKs
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/RescueBackup-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/RescueBackup-release.apk
+          ls -lh dist/
+
+      - name: Verify APK contains no INTERNET permission
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          echo "Using aapt2: $AAPT"
+          PERMS=$("$AAPT" dump permissions dist/RescueBackup-release.apk)
+          echo "$PERMS"
+          if echo "$PERMS" | grep -q "android.permission.INTERNET"; then
+            echo "ERROR: Release APK unexpectedly declares android.permission.INTERNET!"
+            exit 1
+          fi
+          echo "Verified: android.permission.INTERNET is NOT declared."
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RescueBackup-APKs
+          path: |
+            dist/RescueBackup-debug.apk
+            dist/RescueBackup-release.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release (latest) on push to main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Rescue Backup (Latest Build #${{ github.run_number }})
+          body: |
+            Automated build from commit `${{ github.sha }}` (workflow run #${{ github.run_number }}).
+
+            - **RescueBackup-release.apk** — Recommended for installing on your phone (minified & signed).
+            - **RescueBackup-debug.apk** — Debug build for testing.
+
+            ### Privacy
+            Rescue Backup does **not** declare the `INTERNET` permission. Your contacts, photos, and videos never leave your phone.
+
+            > Note: If repository signing secrets are not configured, `RescueBackup-release.apk` is signed with a one-time generated key, so updating from an earlier build requires uninstalling first.
+          make_latest: "true"
+          files: |
+            dist/RescueBackup-debug.apk
+            dist/RescueBackup-release.apk
