@@ -275,29 +275,29 @@ object OfflineDashboardGenerator {
     const aHits = (q && D.activity) ? D.activity.apps.filter(a => (a.name+' '+a.pkg).toLowerCase().includes(q)).slice(0,20) : [];
     let html = `
       <div class="grid">
-        <div class="card"><div class="label">Contacts</div><div class="kpi">${D.meta.contactsCount||0}</div></div>
-        <div class="card"><div class="label">Photos</div><div class="kpi">${D.meta.photosCount||0}</div></div>
-        <div class="card"><div class="label">Videos</div><div class="kpi">${D.meta.videosCount||0}</div></div>
-        <div class="card"><div class="label">WA Chats</div><div class="kpi">${D.meta.chatsCount||0}</div></div>
-        <div class="card"><div class="label">Installed Apps</div><div class="kpi">${D.activity?D.activity.apps.length:0}</div></div>
-        <div class="card"><div class="label">Skipped</div><div class="kpi" style="color:${D.meta.skippedCount?'var(--amber)':'var(--green)'}">${D.meta.skippedCount||0}</div></div>
+        <div class="card"><div class="label">Contacts</div><div class="kpi">__JSD__D.meta.contactsCount||0}</div></div>
+        <div class="card"><div class="label">Photos</div><div class="kpi">__JSD__D.meta.photosCount||0}</div></div>
+        <div class="card"><div class="label">Videos</div><div class="kpi">__JSD__D.meta.videosCount||0}</div></div>
+        <div class="card"><div class="label">WA Chats</div><div class="kpi">__JSD__D.meta.chatsCount||0}</div></div>
+        <div class="card"><div class="label">Installed Apps</div><div class="kpi">__JSD__D.activity?D.activity.apps.length:0}</div></div>
+        <div class="card"><div class="label">Skipped</div><div class="kpi" style="color:__JSD__D.meta.skippedCount?'var(--amber)':'var(--green)'}">__JSD__D.meta.skippedCount||0}</div></div>
       </div>
       <div class="card">
         <div class="label">// archive_metadata</div>
-        <p><strong>Created:</strong> ${esc(D.meta.created)} &nbsp;|&nbsp; <strong>Device:</strong> ${esc(D.meta.device)} &nbsp;|&nbsp; <strong>Android:</strong> ${esc(D.meta.android)} &nbsp;|&nbsp; <strong>Mode:</strong> ${esc(D.meta.mode)}</p>
+        <p><strong>Created:</strong> __JSD__esc(D.meta.created)} &nbsp;|&nbsp; <strong>Device:</strong> __JSD__esc(D.meta.device)} &nbsp;|&nbsp; <strong>Android:</strong> __JSD__esc(D.meta.android)} &nbsp;|&nbsp; <strong>Mode:</strong> __JSD__esc(D.meta.mode)}</p>
         <p class="muted">Tip: Use the search bar above to search Contacts, Photos, WhatsApp messages, and Installed Apps instantaneously. Everything runs 100% offline in your browser.</p>
       </div>`;
     if (q) {
-      html += `<div class="card" style="margin-top:12px"><div class="label">// instant_search_hits for "${esc(q)}"</div>`;
-      html += `<p>Contacts: <strong>${cHits.length}</strong> | Media: <strong>${mHits.length}</strong> | Apps: <strong>${aHits.length}</strong></p>`;
-      if (cHits.length) html += `<div><strong>Contacts:</strong> ${cHits.map(c => esc(c.n)+' ('+esc(c.p)+')').join(' • ')}</div>`;
-      if (mHits.length) html += `<div style="margin-top:6px"><strong>Media:</strong> ${mHits.map(m => '<a href="'+encodeURI(m.path)+'" target="_blank" style="color:var(--cyan)">'+esc(m.name)+'</a>').join(' • ')}</div>`;
-      if (aHits.length) html += `<div style="margin-top:6px"><strong>Apps:</strong> ${aHits.map(a => esc(a.name)+' ('+esc(a.pkg)+')').join(' • ')}</div>`;
+      html += `<div class="card" style="margin-top:12px"><div class="label">// instant_search_hits for "__JSD__esc(q)}"</div>`;
+      html += `<p>Contacts: <strong>__JSD__cHits.length}</strong> | Media: <strong>__JSD__mHits.length}</strong> | Apps: <strong>__JSD__aHits.length}</strong></p>`;
+      if (cHits.length) html += `<div><strong>Contacts:</strong> __JSD__cHits.map(c => esc(c.n)+' ('+esc(c.p)+')').join(' • ')}</div>`;
+      if (mHits.length) html += `<div style="margin-top:6px"><strong>Media:</strong> __JSD__mHits.map(m => '<a href="'+encodeURI(m.path)+'" target="_blank" style="color:var(--cyan)">'+esc(m.name)+'</a>').join(' • ')}</div>`;
+      if (aHits.length) html += `<div style="margin-top:6px"><strong>Apps:</strong> __JSD__aHits.map(a => esc(a.name)+' ('+esc(a.pkg)+')').join(' • ')}</div>`;
       html += `</div>`;
     }
     if (D.skipped && D.skipped.length) {
-      html += `<div class="card" style="margin-top:12px;border-color:var(--amber)"><div class="label warn">// skipped_files (${D.skipped.length})</div>`;
-      html += D.skipped.slice(0,50).map(s => `<div>• ${esc(s.p)} <span class="muted">(${esc(s.r)})</span></div>`).join('');
+      html += `<div class="card" style="margin-top:12px;border-color:var(--amber)"><div class="label warn">// skipped_files (__JSD__D.skipped.length})</div>`;
+      html += D.skipped.slice(0,50).map(s => `<div>• __JSD__esc(s.p)} <span class="muted">(__JSD__esc(s.r)})</span></div>`).join('');
       html += `</div>`;
     }
     el.innerHTML = html;
@@ -306,9 +306,9 @@ object OfflineDashboardGenerator {
   function renderContacts(){
     const el = document.getElementById('tab-contacts');
     const rows = D.contacts.filter(c => !q || (c.n+' '+c.p+' '+c.e+' '+c.o).toLowerCase().includes(q));
-    el.innerHTML = `<div class="muted" style="margin-bottom:8px">Showing ${rows.length} of ${D.contacts.length} contacts</div>
+    el.innerHTML = `<div class="muted" style="margin-bottom:8px">Showing __JSD__rows.length} of __JSD__D.contacts.length} contacts</div>
     <table><thead><tr><th>Name</th><th>Phones</th><th>Emails</th><th>Organization</th></tr></thead><tbody>` +
-    rows.slice(0,1500).map(c => `<tr><td>${esc(c.n||'(No Name)')}</td><td>${esc(c.p)}</td><td>${esc(c.e)}</td><td>${esc(c.o)}</td></tr>`).join('') +
+    rows.slice(0,1500).map(c => `<tr><td>__JSD__esc(c.n||'(No Name)')}</td><td>__JSD__esc(c.p)}</td><td>__JSD__esc(c.e)}</td><td>__JSD__esc(c.o)}</td></tr>`).join('') +
     `</tbody></table>`;
   }
 
@@ -318,15 +318,15 @@ object OfflineDashboardGenerator {
     const filtered = D.media.filter(m => (!activeFolder || m.folder === activeFolder) && (!q || (m.name+' '+m.folder).toLowerCase().includes(q)));
     const slice = filtered.slice(0, mediaLimit);
     let html = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">
-      <select id="folderSel"><option value="">All folders (${D.media.length})</option>${folders.map(f => `<option value="${esc(f)}" ${f===activeFolder?'selected':''}>${esc(f)}</option>`).join('')}</select>
-      <span class="muted">Showing ${slice.length} of ${filtered.length} files</span>
+      <select id="folderSel"><option value="">All folders (__JSD__D.media.length})</option>__JSD__folders.map(f => `<option value="__JSD__esc(f)}" __JSD__f===activeFolder?'selected':''}>__JSD__esc(f)}</option>`).join('')}</select>
+      <span class="muted">Showing __JSD__slice.length} of __JSD__filtered.length} files</span>
     </div><div class="media-grid">`;
-    html += slice.map(m => `<a class="media-item" href="${encodeURI(m.path)}" target="_blank" title="${esc(m.path)}">` +
-      (m.vid ? `<video src="${encodeURI(m.path)}" muted preload="metadata"></video>` : `<img src="${encodeURI(m.path)}" loading="lazy" alt="${esc(m.name)}">`) +
-      `<div class="media-cap">${esc(m.name)} (${fmtBytes(m.size)})</div></a>`).join('');
+    html += slice.map(m => `<a class="media-item" href="__JSD__encodeURI(m.path)}" target="_blank" title="__JSD__esc(m.path)}">` +
+      (m.vid ? `<video src="__JSD__encodeURI(m.path)}" muted preload="metadata"></video>` : `<img src="__JSD__encodeURI(m.path)}" loading="lazy" alt="__JSD__esc(m.name)}">`) +
+      `<div class="media-cap">__JSD__esc(m.name)} (__JSD__fmtBytes(m.size)})</div></a>`).join('');
     html += `</div>`;
     if (filtered.length > mediaLimit) {
-      html += `<div style="text-align:center;margin-top:14px"><button class="btn-small" id="loadMoreMedia">Load more (${filtered.length - mediaLimit} left)</button></div>`;
+      html += `<div style="text-align:center;margin-top:14px"><button class="btn-small" id="loadMoreMedia">Load more (__JSD__filtered.length - mediaLimit} left)</button></div>`;
     }
     el.innerHTML = html;
     document.getElementById('folderSel').onchange = e => { activeFolder = e.target.value; mediaLimit = 120; renderMedia(); };
@@ -343,9 +343,9 @@ object OfflineDashboardGenerator {
     const chat = D.chats[activeChatIdx] || D.chats[0];
     const msgs = chat.msgs.filter(m => !q || (m.s+' '+m.m+' '+m.d).toLowerCase().includes(q));
     let html = `<div class="chat-layout"><div>` +
-      D.chats.map((c,i) => `<button class="chat-btn ${i===activeChatIdx?'active':''}" data-i="${i}">${esc(c.name)} <span class="muted">(${c.count})</span></button>`).join('') +
-      `</div><div><div class="muted" style="margin-bottom:8px">${esc(chat.name)} — showing ${msgs.length} messages</div>` +
-      msgs.slice(-400).map(m => `<div class="msg ${m.s==='SYSTEM'?'sys':''}"><div class="msg-head">${esc(m.s)} • ${esc(m.d)} ${esc(m.t)}</div><div>${esc(m.m)}</div></div>`).join('') +
+      D.chats.map((c,i) => `<button class="chat-btn __JSD__i===activeChatIdx?'active':''}" data-i="__JSD__i}">__JSD__esc(c.name)} <span class="muted">(__JSD__c.count})</span></button>`).join('') +
+      `</div><div><div class="muted" style="margin-bottom:8px">__JSD__esc(chat.name)} — showing __JSD__msgs.length} messages</div>` +
+      msgs.slice(-400).map(m => `<div class="msg __JSD__m.s==='SYSTEM'?'sys':''}"><div class="msg-head">__JSD__esc(m.s)} • __JSD__esc(m.d)} __JSD__esc(m.t)}</div><div>__JSD__esc(m.m)}</div></div>`).join('') +
       `</div></div>`;
     el.innerHTML = html;
     el.querySelectorAll('.chat-btn').forEach(b => b.onclick = () => { activeChatIdx = Number(b.dataset.i); renderChats(); });
@@ -358,24 +358,24 @@ object OfflineDashboardGenerator {
       return;
     }
     const A = D.activity;
-    const specRows = Object.entries(A.specs||{}).map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+    const specRows = Object.entries(A.specs||{}).map(([k,v]) => `<tr><td>__JSD__esc(k)}</td><td>__JSD__esc(v)}</td></tr>`).join('');
     const maxMs = Math.max(1, ...(A.screen7||[]).map(x => x.ms));
     const screenRows = (A.screen7||[]).filter(x => !q || (x.app+' '+x.pkg).toLowerCase().includes(q)).slice(0,40)
-      .map(x => `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>${esc(x.app)}</span><span style="color:var(--green)">${fmtDur(x.ms)}</span></div><div class="bar-bg"><div class="bar-fill" style="width:${Math.max(2,(x.ms/maxMs)*100)}%"></div></div></div>`).join('');
+      .map(x => `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>__JSD__esc(x.app)}</span><span style="color:var(--green)">__JSD__fmtDur(x.ms)}</span></div><div class="bar-bg"><div class="bar-fill" style="width:__JSD__Math.max(2,(x.ms/maxMs)*100)}%"></div></div></div>`).join('');
     const du = A.dataUsage || {};
     const apps = (A.apps||[]).filter(a => !q || (a.name+' '+a.pkg).toLowerCase().includes(q));
     el.innerHTML = `
       <div class="grid">
-        <div class="card"><div class="label">Wi-Fi Data (30d)</div><div class="kpi">${du.ok?fmtBytes(du.wifiRx+du.wifiTx):'N/A'}</div></div>
-        <div class="card"><div class="label">Mobile Data (30d)</div><div class="kpi">${du.ok?fmtBytes(du.mobRx+du.mobTx):'N/A'}</div></div>
-        <div class="card"><div class="label">Usage Access</div><div class="kpi" style="color:${A.usageGranted?'var(--green)':'var(--amber)'}">${A.usageGranted?'OK':'OFF'}</div></div>
+        <div class="card"><div class="label">Wi-Fi Data (30d)</div><div class="kpi">__JSD__du.ok?fmtBytes(du.wifiRx+du.wifiTx):'N/A'}</div></div>
+        <div class="card"><div class="label">Mobile Data (30d)</div><div class="kpi">__JSD__du.ok?fmtBytes(du.mobRx+du.mobTx):'N/A'}</div></div>
+        <div class="card"><div class="label">Usage Access</div><div class="kpi" style="color:__JSD__A.usageGranted?'var(--green)':'var(--amber)'}">__JSD__A.usageGranted?'OK':'OFF'}</div></div>
       </div>
-      <div class="card" style="margin-bottom:12px"><div class="label">// device_specs</div><table><tbody>${specRows}</tbody></table>` +
-      (A.notes||[]).map(n => `<div class="muted" style="margin-top:6px">• ${esc(n)}</div>`).join('') + `</div>
-      <div class="card" style="margin-bottom:12px"><div class="label">// screen_time_last_7_days</div>${screenRows||'<div class="muted">Grant Usage Access in Android Settings to collect screen time.</div>'}</div>
-      <div class="card"><div class="label">// installed_apps (${apps.length})</div>
+      <div class="card" style="margin-bottom:12px"><div class="label">// device_specs</div><table><tbody>__JSD__specRows}</tbody></table>` +
+      (A.notes||[]).map(n => `<div class="muted" style="margin-top:6px">• __JSD__esc(n)}</div>`).join('') + `</div>
+      <div class="card" style="margin-bottom:12px"><div class="label">// screen_time_last_7_days</div>__JSD__screenRows||'<div class="muted">Grant Usage Access in Android Settings to collect screen time.</div>'}</div>
+      <div class="card"><div class="label">// installed_apps (__JSD__apps.length})</div>
       <table><thead><tr><th>App</th><th>Package</th><th>Version</th><th>Type</th></tr></thead><tbody>` +
-      apps.map(a => `<tr><td>${esc(a.name)}</td><td class="muted">${esc(a.pkg)}</td><td>${esc(a.ver)}</td><td>${a.sys?'System':'User'}</td></tr>`).join('') +
+      apps.map(a => `<tr><td>__JSD__esc(a.name)}</td><td class="muted">__JSD__esc(a.pkg)}</td><td>__JSD__esc(a.ver)}</td><td>__JSD__a.sys?'System':'User'}</td></tr>`).join('') +
       `</tbody></table></div>`;
   }
 
@@ -391,5 +391,5 @@ object OfflineDashboardGenerator {
 </script>
 </body>
 </html>
-"""
+""".replace("__JSD__", 36.toChar().toString() + "{")
 }
