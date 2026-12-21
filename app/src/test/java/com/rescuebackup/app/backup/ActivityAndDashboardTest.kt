@@ -39,7 +39,9 @@ class ActivityAndDashboardTest {
 
         val html = OfflineDashboardGenerator.buildDashboardHtml()
         assertTrue(html.contains("dashboard_data.js"))
-        assertTrue(html.contains("globalSearch"))
+        assertTrue(html.contains("openViewer"))
+        assertTrue(html.contains("id=\"lock\""))
+        assertFalse(html.contains("__JSD__"))
         assertFalse(html.contains("https://")) // 100% offline, no external CDNs!
     }
 
