@@ -20,6 +20,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import com.rescuebackup.app.ui.components.OtpPinGateDialog
 import com.rescuebackup.app.ui.components.TerminalGridBackground
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -102,6 +103,54 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val pickFolderLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenDocumentTree()
+            ) { treeUri ->
+                if (treeUri != null) {
+                    try {
+                        contentResolver.takePersistableUriPermission(
+                            treeUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
+                    } catch (_: SecurityException) {
+                        // Non-persistable provider; still valid for current session
+                    }
+                    val label = treeUri.lastPathSegment
+                        ?.substringAfterLast(':')
+                        ?.ifBlank { "Folder" }
+                        ?: "Folder"
+                    viewModel.setTargetFolder(treeUri, label)
+                }
+            }
+
+            val pickWhatsAppChatsLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenMultipleDocuments()
+            ) { uris ->
+                if (uris.isNotEmpty()) {
+                    for (uri in uris) {
+                        try {
+                            contentResolver.takePersistableUriPermission(
+                                uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
+                        } catch (_: SecurityException) {
+                            // Session-only grant is fine
+                        }
+                    }
+                    viewModel.setWhatsAppChatUris(uris)
+                }
+            }
+
+            if (state.showPinGate) {
+                OtpPinGateDialog(
+                    pinError = state.pinError,
+                    onClearError = viewModel::clearPinError,
+                    onSubmitPin = viewModel::submitPin,
+                    onDismiss = viewModel::dismissPinGate
+                )
+            }
+
             RescueBackupTheme {
                 TerminalGridBackground(
                     modifier = Modifier
@@ -126,9 +175,15 @@ class MainActivity : AppCompatActivity() {
                                     LocaleListCompat.forLanguageTags(tag)
                                 )
                             },
+                            onModeSelected = viewModel::setBackupMode,
+                            onPickTargetFolder = { pickFolderLauncher.launch(null) },
                             onToggleContacts = viewModel::setIncludeContacts,
                             onTogglePhotos = viewModel::setIncludePhotos,
                             onToggleVideos = viewModel::setIncludeVideos,
+                            onToggleWhatsApp = viewModel::setIncludeWhatsAppChats,
+                            onPickWhatsAppFiles = {
+                                pickWhatsAppChatsLauncher.launch(arrayOf("text/plain"))
+                            },
                             onTogglePassword = viewModel::setProtectWithPassword,
                             onPasswordChange = viewModel::setPassword,
                             onConfirmPasswordChange = viewModel::setConfirmPassword,
@@ -191,9 +246,15 @@ class MainActivity : AppCompatActivity() {
                                             LocaleListCompat.forLanguageTags(tag)
                                         )
                                     },
+                                    onModeSelected = viewModel::setBackupMode,
+                                    onPickTargetFolder = { pickFolderLauncher.launch(null) },
                                     onToggleContacts = viewModel::setIncludeContacts,
                                     onTogglePhotos = viewModel::setIncludePhotos,
                                     onToggleVideos = viewModel::setIncludeVideos,
+                                    onToggleWhatsApp = viewModel::setIncludeWhatsAppChats,
+                                    onPickWhatsAppFiles = {
+                                        pickWhatsAppChatsLauncher.launch(arrayOf("text/plain"))
+                                    },
                                     onTogglePassword = viewModel::setProtectWithPassword,
                                     onPasswordChange = viewModel::setPassword,
                                     onConfirmPasswordChange = viewModel::setConfirmPassword,

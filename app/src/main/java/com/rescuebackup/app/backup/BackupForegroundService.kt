@@ -33,9 +33,13 @@ class BackupForegroundService : Service() {
         const val ACTION_START = "com.rescuebackup.app.action.START_BACKUP"
         const val ACTION_CANCEL = "com.rescuebackup.app.action.CANCEL_BACKUP"
 
+        const val EXTRA_MODE = "extra_mode"
         const val EXTRA_INCLUDE_CONTACTS = "extra_include_contacts"
         const val EXTRA_INCLUDE_PHOTOS = "extra_include_photos"
         const val EXTRA_INCLUDE_VIDEOS = "extra_include_videos"
+        const val EXTRA_INCLUDE_WHATSAPP = "extra_include_whatsapp"
+        const val EXTRA_WHATSAPP_URIS = "extra_whatsapp_uris"
+        const val EXTRA_TARGET_FOLDER_URI = "extra_target_folder_uri"
         const val EXTRA_PASSWORD = "extra_password"
 
         fun createNotificationChannel(context: Context) {
@@ -56,9 +60,15 @@ class BackupForegroundService : Service() {
         fun start(context: Context, options: BackupOptions) {
             val intent = Intent(context, BackupForegroundService::class.java).apply {
                 action = ACTION_START
+                putExtra(EXTRA_MODE, options.mode.name)
                 putExtra(EXTRA_INCLUDE_CONTACTS, options.includeContacts)
                 putExtra(EXTRA_INCLUDE_PHOTOS, options.includePhotos)
                 putExtra(EXTRA_INCLUDE_VIDEOS, options.includeVideos)
+                putExtra(EXTRA_INCLUDE_WHATSAPP, options.includeWhatsAppChats)
+                putStringArrayListExtra(EXTRA_WHATSAPP_URIS, ArrayList(options.whatsAppChatUris))
+                if (!options.targetFolderUri.isNullOrEmpty()) {
+                    putExtra(EXTRA_TARGET_FOLDER_URI, options.targetFolderUri)
+                }
                 if (!options.password.isNullOrEmpty()) {
                     putExtra(EXTRA_PASSWORD, options.password)
                 }
@@ -102,10 +112,17 @@ class BackupForegroundService : Service() {
                 if (backupJob?.isActive == true) {
                     return START_NOT_STICKY
                 }
+                val modeName = intent.getStringExtra(EXTRA_MODE)
+                val mode = runCatching { BackupMode.valueOf(modeName ?: "ZIP") }
+                    .getOrDefault(BackupMode.ZIP)
                 val options = BackupOptions(
+                    mode = mode,
                     includeContacts = intent.getBooleanExtra(EXTRA_INCLUDE_CONTACTS, true),
                     includePhotos = intent.getBooleanExtra(EXTRA_INCLUDE_PHOTOS, true),
                     includeVideos = intent.getBooleanExtra(EXTRA_INCLUDE_VIDEOS, false),
+                    includeWhatsAppChats = intent.getBooleanExtra(EXTRA_INCLUDE_WHATSAPP, false),
+                    whatsAppChatUris = intent.getStringArrayListExtra(EXTRA_WHATSAPP_URIS)?.toList().orEmpty(),
+                    targetFolderUri = intent.getStringExtra(EXTRA_TARGET_FOLDER_URI),
                     password = intent.getStringExtra(EXTRA_PASSWORD)
                 )
                 startForegroundCompat(buildProgressNotification(BackupProgress(step = BackupStep.PREPARING)))
@@ -139,6 +156,7 @@ class BackupForegroundService : Service() {
                 val doneState = BackupStateHolder.progress.value.copy(
                     step = BackupStep.COMPLETED,
                     contactsDone = BackupStateHolder.progress.value.contactsTotal,
+                    whatsappDone = BackupStateHolder.progress.value.whatsappTotal,
                     photosDone = BackupStateHolder.progress.value.photosTotal,
                     videosDone = BackupStateHolder.progress.value.videosTotal,
                     result = result,
@@ -202,6 +220,11 @@ class BackupForegroundService : Service() {
                 R.string.progress_contacts_count,
                 progress.contactsDone,
                 progress.contactsTotal
+            )
+            BackupStep.WHATSAPP -> getString(
+                R.string.progress_whatsapp_count,
+                progress.whatsappDone,
+                progress.whatsappTotal
             )
             BackupStep.PHOTOS -> getString(
                 R.string.progress_photos_count,

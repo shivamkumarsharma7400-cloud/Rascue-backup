@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import com.rescuebackup.app.BuildConfig
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
 import net.lingala.zip4j.model.ZipParameters
@@ -17,6 +18,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
 class BackupCancelledException : Exception("Backup cancelled by user")
@@ -27,14 +29,16 @@ private data class MediaItem(
     val sizeBytes: Long,
     val dateTakenMillis: Long?,
     val modifiedMillis: Long,
-    val bucketName: String?
+    val bucketName: String?,
+    val mimeType: String
 )
 
 class BackupEngine(private val context: Context) {
 
     companion object {
-        private const val IO_BUFFER_SIZE = 64 * 1024
-        private const val PROGRESS_EMIT_INTERVAL_MS = 200L
+        // 1 MB buffer dramatically reduces syscall overhead on flash/USB OTG storage
+        private const val IO_BUFFER_SIZE = 1024 * 1024
+        private const val PROGRESS_EMIT_INTERVAL_MS = 180L
     }
 
     fun runBackup(
@@ -42,6 +46,10 @@ class BackupEngine(private val context: Context) {
         isCancelled: () -> Boolean,
         onProgress: (BackupProgress) -> Unit
     ): BackupResult {
+        if (options.mode == BackupMode.FOLDER) {
+            return runFolderBackup(options, isCancelled, onProgress)
+        }
+
         val startWallMillis = System.currentTimeMillis()
         val startElapsed = SystemClock.elapsedRealtime()
 
@@ -62,11 +70,14 @@ class BackupEngine(private val context: Context) {
         var currentStep = BackupStep.PREPARING
         var contactsDone = 0
         var contactsTotal = 0
+        var whatsappDone = 0
+        var whatsappTotal = 0
         var photosDone = 0
         var photosTotal = 0
         var videosDone = 0
         var videosTotal = 0
         var contactsSaved = 0
+        var whatsappSaved = 0
         var photosSaved = 0
         var videosSaved = 0
         var totalMediaBytes = 0L
@@ -79,9 +90,12 @@ class BackupEngine(private val context: Context) {
             lastEmitElapsed = now
             onProgress(
                 BackupProgress(
+                    mode = BackupMode.ZIP,
                     step = currentStep,
                     contactsDone = contactsDone,
                     contactsTotal = contactsTotal,
+                    whatsappDone = whatsappDone,
+                    whatsappTotal = whatsappTotal,
                     photosDone = photosDone,
                     photosTotal = photosTotal,
                     videosDone = videosDone,
@@ -100,26 +114,32 @@ class BackupEngine(private val context: Context) {
         emit(force = true)
 
         try {
-            // 1. Gather counts and media metadata (lightweight cursor queries)
             val photos = if (options.includePhotos) {
-                queryMediaItems(MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+                queryMediaItems(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg")
             } else {
                 emptyList()
             }
             checkCancelled()
 
             val videos = if (options.includeVideos) {
-                queryMediaItems(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+                queryMediaItems(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4")
             } else {
                 emptyList()
             }
             checkCancelled()
+
+            val chatUris = if (options.includeWhatsAppChats) {
+                options.whatsAppChatUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+            } else {
+                emptyList()
+            }
 
             contactsTotal = if (options.includeContacts) {
                 ContactsExporter.countContacts(context)
             } else {
                 0
             }
+            whatsappTotal = chatUris.size
             photosTotal = photos.size
             videosTotal = videos.size
 
@@ -141,7 +161,7 @@ class BackupEngine(private val context: Context) {
             }
 
             zipOut.use { zos ->
-                // 2. README_RESTORE.txt (compressed text)
+                // README_RESTORE.txt
                 currentEntryName = "README_RESTORE.txt"
                 writeTextEntry(
                     zos = zos,
@@ -151,13 +171,12 @@ class BackupEngine(private val context: Context) {
                     isEncrypted = isEncrypted
                 )
 
-                // 3. Contacts
+                // Contacts
                 if (options.includeContacts) {
                     currentStep = BackupStep.CONTACTS
                     currentEntryName = "Contacts/contacts.vcf"
                     emit(force = true)
 
-                    // 3a. contacts.vcf (streamed directly from system vCard provider)
                     val vcfParams = createDeflateTextParams(
                         path = "Contacts/contacts.vcf",
                         modifiedMillis = startWallMillis,
@@ -173,47 +192,91 @@ class BackupEngine(private val context: Context) {
                             contactsTotal = total
                             emit()
                         },
-                        onBytesWritten = { added ->
-                            bytesWritten.addAndGet(added)
-                        },
-                        onSkipped = { skipped ->
-                            skippedFiles.add(skipped)
-                        }
+                        onBytesWritten = { added -> bytesWritten.addAndGet(added) },
+                        onSkipped = { skipped -> skippedFiles.add(skipped) }
                     )
                     checkCancelled()
                     zos.closeEntry()
 
-                    // 3b. contacts.csv (UTF-8 with BOM) and contacts_readable.txt
                     val records = ContactsExporter.loadContactRecords(context)
                     checkCancelled()
 
-                    val csvContent = BackupPathHelper.buildContactsCsv(records)
-                    val csvSize = writeTextEntry(
-                        zos = zos,
-                        path = "Contacts/contacts.csv",
-                        content = csvContent,
-                        modifiedMillis = startWallMillis,
-                        isEncrypted = isEncrypted
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Contacts/contacts.csv",
+                            content = BackupPathHelper.buildContactsCsv(records),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
                     )
-                    bytesWritten.addAndGet(csvSize)
-
-                    val readableContent = BackupPathHelper.buildContactsReadableText(records)
-                    val readableSize = writeTextEntry(
-                        zos = zos,
-                        path = "Contacts/contacts_readable.txt",
-                        content = readableContent,
-                        modifiedMillis = startWallMillis,
-                        isEncrypted = isEncrypted
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "Contacts/contacts_readable.txt",
+                            content = BackupPathHelper.buildContactsReadableText(records),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
                     )
-                    bytesWritten.addAndGet(readableSize)
-
-                    if (contactsDone < contactsTotal) {
-                        contactsDone = contactsTotal
-                    }
+                    if (contactsDone < contactsTotal) contactsDone = contactsTotal
                     emit(force = true)
                 }
 
-                // 4. Photos (STORED / level 0 - streamed directly without staging copy)
+                // WhatsApp Chats (text only)
+                if (options.includeWhatsAppChats && chatUris.isNotEmpty()) {
+                    currentStep = BackupStep.WHATSAPP
+                    emit(force = true)
+                    val summaries = mutableListOf<WhatsAppChatSummary>()
+                    val usedChatNames = HashSet<String>()
+
+                    for ((index, uri) in chatUris.withIndex()) {
+                        checkCancelled()
+                        val result = exportSingleWhatsAppChat(
+                            uri = uri,
+                            usedNames = usedChatNames,
+                            onSkipped = { skippedFiles.add(it) }
+                        )
+                        if (result != null) {
+                            val (summary, rawText, csvText) = result
+                            currentEntryName = "WhatsApp_Chats/raw/${summary.chatName}.txt"
+                            bytesWritten.addAndGet(
+                                writeTextEntry(
+                                    zos = zos,
+                                    path = "WhatsApp_Chats/raw/${summary.chatName}.txt",
+                                    content = rawText,
+                                    modifiedMillis = startWallMillis,
+                                    isEncrypted = isEncrypted
+                                )
+                            )
+                            bytesWritten.addAndGet(
+                                writeTextEntry(
+                                    zos = zos,
+                                    path = "WhatsApp_Chats/parsed/${summary.chatName}.csv",
+                                    content = csvText,
+                                    modifiedMillis = startWallMillis,
+                                    isEncrypted = isEncrypted
+                                )
+                            )
+                            summaries.add(summary)
+                            whatsappSaved++
+                        }
+                        whatsappDone = index + 1
+                        emit()
+                    }
+                    bytesWritten.addAndGet(
+                        writeTextEntry(
+                            zos = zos,
+                            path = "WhatsApp_Chats/chats_index.txt",
+                            content = WhatsAppChatParser.buildChatsIndexText(summaries),
+                            modifiedMillis = startWallMillis,
+                            isEncrypted = isEncrypted
+                        )
+                    )
+                    emit(force = true)
+                }
+
+                // Photos (STORED / level 0)
                 if (options.includePhotos) {
                     currentStep = BackupStep.PHOTOS
                     emit(force = true)
@@ -241,9 +304,7 @@ class BackupEngine(private val context: Context) {
                                 bytesWritten.addAndGet(added)
                                 emit()
                             },
-                            onSkipped = { skipped ->
-                                skippedFiles.add(skipped)
-                            }
+                            onSkipped = { skipped -> skippedFiles.add(skipped) }
                         )
                         if (written != null) {
                             photosSaved++
@@ -255,7 +316,7 @@ class BackupEngine(private val context: Context) {
                     emit(force = true)
                 }
 
-                // 5. Videos (optional, STORED / level 0)
+                // Videos (optional, STORED / level 0)
                 if (options.includeVideos) {
                     currentStep = BackupStep.VIDEOS
                     emit(force = true)
@@ -283,9 +344,7 @@ class BackupEngine(private val context: Context) {
                                 bytesWritten.addAndGet(added)
                                 emit()
                             },
-                            onSkipped = { skipped ->
-                                skippedFiles.add(skipped)
-                            }
+                            onSkipped = { skipped -> skippedFiles.add(skipped) }
                         )
                         if (written != null) {
                             videosSaved++
@@ -297,7 +356,7 @@ class BackupEngine(private val context: Context) {
                     emit(force = true)
                 }
 
-                // 6. backup_info.txt
+                // backup_info.txt
                 currentStep = BackupStep.FINALIZING
                 currentEntryName = "backup_info.txt"
                 emit(force = true)
@@ -313,7 +372,9 @@ class BackupEngine(private val context: Context) {
                     videosCount = videosSaved,
                     totalMediaBytes = totalMediaBytes,
                     isEncrypted = isEncrypted,
-                    skippedFiles = skippedFiles
+                    skippedFiles = skippedFiles,
+                    whatsappChatsCount = whatsappSaved,
+                    backupModeLabel = "ZIP (Zip64)"
                 )
                 writeTextEntry(
                     zos = zos,
@@ -325,7 +386,6 @@ class BackupEngine(private val context: Context) {
             }
 
             passwordChars?.fill('\u0000')
-            // Verify ZIP End of Central Directory record so truncated archives are never reported as ready
             val footerVerified = BackupPathHelper.hasValidZipFooter(zipFile)
             if (!footerVerified) {
                 zipFile.delete()
@@ -334,9 +394,11 @@ class BackupEngine(private val context: Context) {
 
             val durationMillis = (SystemClock.elapsedRealtime() - startElapsed).coerceAtLeast(0L)
             return BackupResult(
+                mode = BackupMode.ZIP,
                 filePath = zipFile.absolutePath,
                 fileName = zipFileName,
                 contactsSaved = contactsSaved,
+                whatsappChatsSaved = whatsappSaved,
                 photosSaved = photosSaved,
                 videosSaved = videosSaved,
                 skippedCount = skippedFiles.size,
@@ -354,7 +416,404 @@ class BackupEngine(private val context: Context) {
         }
     }
 
-    private fun queryMediaItems(collectionUri: Uri): List<MediaItem> {
+    /**
+     * Direct Folder Backup (No ZIP): writes organized folders directly to the user-selected
+     * SAF tree URI (e.g. USB OTG pen drive, SD card, Downloads). Zero extra phone storage needed,
+     * no extract required on PC, and previously copied files stay safe if unplugged early.
+     */
+    private fun runFolderBackup(
+        options: BackupOptions,
+        isCancelled: () -> Boolean,
+        onProgress: (BackupProgress) -> Unit
+    ): BackupResult {
+        val treeUriString = options.targetFolderUri
+            ?: throw IllegalStateException("No target folder selected for Direct Folder backup.")
+        val treeUri = Uri.parse(treeUriString)
+
+        val startWallMillis = System.currentTimeMillis()
+        val startElapsed = SystemClock.elapsedRealtime()
+        val rootFolderName = BackupPathHelper.formatBackupFileName(startWallMillis).removeSuffix(".zip")
+
+        val writer = SafFolderWriter(context, treeUri, rootFolderName)
+        val skippedFiles = mutableListOf<SkippedFile>()
+        val bytesWritten = AtomicLong(0L)
+        var lastEmitElapsed = 0L
+
+        var currentStep = BackupStep.PREPARING
+        var contactsDone = 0
+        var contactsTotal = 0
+        var whatsappDone = 0
+        var whatsappTotal = 0
+        var photosDone = 0
+        var photosTotal = 0
+        var videosDone = 0
+        var videosTotal = 0
+        var contactsSaved = 0
+        var whatsappSaved = 0
+        var photosSaved = 0
+        var videosSaved = 0
+        var totalMediaBytes = 0L
+        var estimatedTotalBytes = 0L
+        var currentEntryName = ""
+
+        fun emit(force: Boolean = false) {
+            val now = SystemClock.elapsedRealtime()
+            if (!force && now - lastEmitElapsed < PROGRESS_EMIT_INTERVAL_MS) return
+            lastEmitElapsed = now
+            onProgress(
+                BackupProgress(
+                    mode = BackupMode.FOLDER,
+                    step = currentStep,
+                    contactsDone = contactsDone,
+                    contactsTotal = contactsTotal,
+                    whatsappDone = whatsappDone,
+                    whatsappTotal = whatsappTotal,
+                    photosDone = photosDone,
+                    photosTotal = photosTotal,
+                    videosDone = videosDone,
+                    videosTotal = videosTotal,
+                    bytesWritten = bytesWritten.get(),
+                    estimatedTotalBytes = estimatedTotalBytes,
+                    currentEntryName = currentEntryName
+                )
+            )
+        }
+
+        fun checkCancelled() {
+            if (isCancelled()) throw BackupCancelledException()
+        }
+
+        emit(force = true)
+
+        val photos = if (options.includePhotos) {
+            queryMediaItems(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg")
+        } else {
+            emptyList()
+        }
+        checkCancelled()
+
+        val videos = if (options.includeVideos) {
+            queryMediaItems(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4")
+        } else {
+            emptyList()
+        }
+        checkCancelled()
+
+        val chatUris = if (options.includeWhatsAppChats) {
+            options.whatsAppChatUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+        } else {
+            emptyList()
+        }
+
+        contactsTotal = if (options.includeContacts) ContactsExporter.countContacts(context) else 0
+        whatsappTotal = chatUris.size
+        photosTotal = photos.size
+        videosTotal = videos.size
+        estimatedTotalBytes = (contactsTotal * 4096L) +
+            photos.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
+            videos.sumOf { it.sizeBytes.coerceAtLeast(0L) } +
+            16_384L
+        emit(force = true)
+
+        val buffer = ByteArray(IO_BUFFER_SIZE)
+
+        // README_RESTORE.txt
+        currentEntryName = "README_RESTORE.txt"
+        writer.writeBytes(
+            "README_RESTORE.txt",
+            "text/plain",
+            BackupPathHelper.buildRestoreReadmeText().toByteArray(StandardCharsets.UTF_8)
+        )
+
+        // Contacts
+        if (options.includeContacts) {
+            currentStep = BackupStep.CONTACTS
+            currentEntryName = "Contacts/contacts.vcf"
+            emit(force = true)
+            val vcfUri = writer.createStreamingFile("Contacts/contacts.vcf", "text/x-vcard")
+            val vcfOut = context.contentResolver.openOutputStream(vcfUri)
+            if (vcfOut != null) {
+                vcfOut.use { out ->
+                    contactsSaved = ContactsExporter.exportVCardStream(
+                        context = context,
+                        outputStream = out,
+                        isCancelled = isCancelled,
+                        onContactProcessed = { done, total ->
+                            contactsDone = done
+                            contactsTotal = total
+                            emit()
+                        },
+                        onBytesWritten = { added -> bytesWritten.addAndGet(added) },
+                        onSkipped = { skipped -> skippedFiles.add(skipped) }
+                    )
+                    out.flush()
+                }
+            }
+            checkCancelled()
+            val records = ContactsExporter.loadContactRecords(context)
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Contacts/contacts.csv",
+                    "text/csv",
+                    BackupPathHelper.buildContactsCsv(records).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "Contacts/contacts_readable.txt",
+                    "text/plain",
+                    BackupPathHelper.buildContactsReadableText(records).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            if (contactsDone < contactsTotal) contactsDone = contactsTotal
+            emit(force = true)
+        }
+
+        // WhatsApp Chats (text only)
+        if (options.includeWhatsAppChats && chatUris.isNotEmpty()) {
+            currentStep = BackupStep.WHATSAPP
+            emit(force = true)
+            val summaries = mutableListOf<WhatsAppChatSummary>()
+            val usedChatNames = HashSet<String>()
+
+            for ((index, uri) in chatUris.withIndex()) {
+                checkCancelled()
+                val result = exportSingleWhatsAppChat(
+                    uri = uri,
+                    usedNames = usedChatNames,
+                    onSkipped = { skippedFiles.add(it) }
+                )
+                if (result != null) {
+                    val (summary, rawText, csvText) = result
+                    currentEntryName = "WhatsApp_Chats/raw/${summary.chatName}.txt"
+                    bytesWritten.addAndGet(
+                        writer.writeBytes(
+                            "WhatsApp_Chats/raw/${summary.chatName}.txt",
+                            "text/plain",
+                            rawText.toByteArray(StandardCharsets.UTF_8)
+                        )
+                    )
+                    bytesWritten.addAndGet(
+                        writer.writeBytes(
+                            "WhatsApp_Chats/parsed/${summary.chatName}.csv",
+                            "text/csv",
+                            csvText.toByteArray(StandardCharsets.UTF_8)
+                        )
+                    )
+                    summaries.add(summary)
+                    whatsappSaved++
+                }
+                whatsappDone = index + 1
+                emit()
+            }
+            bytesWritten.addAndGet(
+                writer.writeBytes(
+                    "WhatsApp_Chats/chats_index.txt",
+                    "text/plain",
+                    WhatsAppChatParser.buildChatsIndexText(summaries).toByteArray(StandardCharsets.UTF_8)
+                )
+            )
+            emit(force = true)
+        }
+
+        // Photos
+        if (options.includePhotos) {
+            currentStep = BackupStep.PHOTOS
+            emit(force = true)
+            val usedPhotoPaths = HashSet<String>(photos.size * 2)
+
+            for ((index, item) in photos.withIndex()) {
+                checkCancelled()
+                val entryPath = BackupPathHelper.buildMediaZipPath(
+                    rootFolder = "Photos",
+                    bucketName = item.bucketName,
+                    dateTakenMillis = item.dateTakenMillis,
+                    originalName = item.displayName,
+                    usedPaths = usedPhotoPaths,
+                    fallbackExtension = "jpg"
+                )
+                currentEntryName = entryPath
+                try {
+                    context.contentResolver.openInputStream(item.uri)?.use { input ->
+                        val written = writer.writeStream(
+                            relativePath = entryPath,
+                            mimeType = item.mimeType,
+                            input = input,
+                            buffer = buffer,
+                            isCancelled = isCancelled,
+                            onBytesWritten = { added ->
+                                bytesWritten.addAndGet(added)
+                                emit()
+                            }
+                        )
+                        photosSaved++
+                        totalMediaBytes += written
+                    } ?: skippedFiles.add(SkippedFile(entryPath, "Input stream unavailable"))
+                } catch (cancelled: BackupCancelledException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    skippedFiles.add(SkippedFile(entryPath, e.message ?: "Copy error"))
+                }
+                photosDone = index + 1
+                emit()
+            }
+            emit(force = true)
+        }
+
+        // Videos
+        if (options.includeVideos) {
+            currentStep = BackupStep.VIDEOS
+            emit(force = true)
+            val usedVideoPaths = HashSet<String>(videos.size * 2)
+
+            for ((index, item) in videos.withIndex()) {
+                checkCancelled()
+                val entryPath = BackupPathHelper.buildMediaZipPath(
+                    rootFolder = "Videos",
+                    bucketName = item.bucketName,
+                    dateTakenMillis = item.dateTakenMillis,
+                    originalName = item.displayName,
+                    usedPaths = usedVideoPaths,
+                    fallbackExtension = "mp4"
+                )
+                currentEntryName = entryPath
+                try {
+                    context.contentResolver.openInputStream(item.uri)?.use { input ->
+                        val written = writer.writeStream(
+                            relativePath = entryPath,
+                            mimeType = item.mimeType,
+                            input = input,
+                            buffer = buffer,
+                            isCancelled = isCancelled,
+                            onBytesWritten = { added ->
+                                bytesWritten.addAndGet(added)
+                                emit()
+                            }
+                        )
+                        videosSaved++
+                        totalMediaBytes += written
+                    } ?: skippedFiles.add(SkippedFile(entryPath, "Input stream unavailable"))
+                } catch (cancelled: BackupCancelledException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    skippedFiles.add(SkippedFile(entryPath, e.message ?: "Copy error"))
+                }
+                videosDone = index + 1
+                emit()
+            }
+            emit(force = true)
+        }
+
+        // backup_info.txt
+        currentStep = BackupStep.FINALIZING
+        currentEntryName = "backup_info.txt"
+        emit(force = true)
+        val infoText = BackupPathHelper.buildBackupInfoText(
+            createdAtMillis = startWallMillis,
+            deviceManufacturer = Build.MANUFACTURER.orEmpty(),
+            deviceModel = Build.MODEL.orEmpty(),
+            androidVersion = Build.VERSION.RELEASE.orEmpty(),
+            sdkInt = Build.VERSION.SDK_INT,
+            appVersion = BuildConfig.VERSION_NAME,
+            contactsCount = contactsSaved,
+            photosCount = photosSaved,
+            videosCount = videosSaved,
+            totalMediaBytes = totalMediaBytes,
+            isEncrypted = false,
+            skippedFiles = skippedFiles,
+            whatsappChatsCount = whatsappSaved,
+            backupModeLabel = "DIRECT FOLDER (No ZIP)"
+        )
+        writer.writeBytes(
+            "backup_info.txt",
+            "text/plain",
+            infoText.toByteArray(StandardCharsets.UTF_8)
+        )
+
+        val durationMillis = (SystemClock.elapsedRealtime() - startElapsed).coerceAtLeast(0L)
+        return BackupResult(
+            mode = BackupMode.FOLDER,
+            filePath = treeUriString,
+            fileName = rootFolderName,
+            contactsSaved = contactsSaved,
+            whatsappChatsSaved = whatsappSaved,
+            photosSaved = photosSaved,
+            videosSaved = videosSaved,
+            skippedCount = skippedFiles.size,
+            zipSizeBytes = bytesWritten.get(),
+            durationMillis = durationMillis,
+            isEncrypted = false,
+            footerVerified = true
+        )
+    }
+
+    private fun exportSingleWhatsAppChat(
+        uri: Uri,
+        usedNames: MutableSet<String>,
+        onSkipped: (SkippedFile) -> Unit
+    ): Triple<WhatsAppChatSummary, String, String>? {
+        val displayName = queryDisplayName(uri) ?: "WhatsApp_Chat.txt"
+        if (!WhatsAppChatParser.isAllowedChatFileName(displayName)) {
+            onSkipped(SkippedFile("WhatsApp_Chats/$displayName", "Skipped non-text file (only .txt allowed)"))
+            return null
+        }
+
+        return try {
+            val rawText = context.contentResolver.openInputStream(uri)?.use { input ->
+                input.bufferedReader(StandardCharsets.UTF_8).readText()
+            } ?: run {
+                onSkipped(SkippedFile("WhatsApp_Chats/$displayName", "Cannot open text file"))
+                return null
+            }
+
+            val baseName = WhatsAppChatParser.cleanChatName(displayName)
+            var uniqueName = baseName
+            var counter = 1
+            while (!usedNames.add(uniqueName.lowercase(Locale.US))) {
+                uniqueName = "${baseName}_$counter"
+                counter++
+            }
+
+            val messages = WhatsAppChatParser.parseMessages(rawText)
+            val csvText = WhatsAppChatParser.buildChatCsv(messages)
+            val firstDate = messages.firstOrNull { it.date.isNotBlank() }?.date.orEmpty()
+            val lastDate = messages.lastOrNull { it.date.isNotBlank() }?.date.orEmpty()
+            val summary = WhatsAppChatSummary(
+                chatName = uniqueName,
+                rawFileName = displayName,
+                messageCount = messages.size,
+                firstDate = firstDate,
+                lastDate = lastDate
+            )
+            Triple(summary, rawText, csvText)
+        } catch (e: Exception) {
+            onSkipped(SkippedFile("WhatsApp_Chats/$displayName", e.message ?: "Read error"))
+            null
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        return try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val col = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (col >= 0) cursor.getString(col) else null
+                } else {
+                    null
+                }
+            }
+        } catch (_: Exception) {
+            uri.lastPathSegment
+        }
+    }
+
+    private fun queryMediaItems(collectionUri: Uri, defaultMimeType: String): List<MediaItem> {
         val items = ArrayList<MediaItem>()
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
@@ -363,7 +822,8 @@ class BackupEngine(private val context: Context) {
             MediaStore.MediaColumns.DATE_TAKEN,
             MediaStore.MediaColumns.DATE_ADDED,
             MediaStore.MediaColumns.DATE_MODIFIED,
-            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
+            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+            MediaStore.MediaColumns.MIME_TYPE
         )
 
         try {
@@ -381,6 +841,7 @@ class BackupEngine(private val context: Context) {
                 val addedCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
                 val modifiedCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
                 val bucketCol = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                val mimeCol = cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
 
                 while (cursor.moveToNext()) {
                     val id = if (idCol >= 0) cursor.getLong(idCol) else continue
@@ -391,6 +852,7 @@ class BackupEngine(private val context: Context) {
                     val dateAddedSec = if (addedCol >= 0 && !cursor.isNull(addedCol)) cursor.getLong(addedCol) else 0L
                     val dateModifiedSec = if (modifiedCol >= 0 && !cursor.isNull(modifiedCol)) cursor.getLong(modifiedCol) else 0L
                     val bucket = if (bucketCol >= 0) cursor.getString(bucketCol) else null
+                    val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: defaultMimeType else defaultMimeType
 
                     val effectiveDateMillis = when {
                         dateTaken > 0L -> dateTaken
@@ -411,13 +873,14 @@ class BackupEngine(private val context: Context) {
                             sizeBytes = size,
                             dateTakenMillis = effectiveDateMillis,
                             modifiedMillis = modifiedMillis,
-                            bucketName = bucket
+                            bucketName = bucket,
+                            mimeType = mime
                         )
                     )
                 }
             }
         } catch (_: SecurityException) {
-            // Permission revoked or missing; return whatever was collected
+            // Permission revoked or missing
         } catch (_: Exception) {
             // Return whatever was collected
         }
@@ -435,9 +898,8 @@ class BackupEngine(private val context: Context) {
         onBytesWritten: (Long) -> Unit,
         onSkipped: (SkippedFile) -> Unit
     ): Long? {
-        val resolver = context.contentResolver
         val afd = try {
-            resolver.openAssetFileDescriptor(item.uri, "r")
+            context.contentResolver.openAssetFileDescriptor(item.uri, "r")
         } catch (e: Exception) {
             onSkipped(SkippedFile(entryPath, e.message ?: "Cannot open file"))
             return null
@@ -457,11 +919,9 @@ class BackupEngine(private val context: Context) {
                     fileNameInZip = entryPath
                     lastModifiedFileTime = item.modifiedMillis
                     if (exactSize > 0L) {
-                        // Already-compressed media: STORE (level 0) requires known entrySize in zip4j
                         compressionMethod = CompressionMethod.STORE
                         entrySize = exactSize
                     } else {
-                        // Unknown length stream: DEFLATE with level 0 avoids pre-declaring size and avoids recompression
                         compressionMethod = CompressionMethod.DEFLATE
                         compressionLevel = CompressionLevel.NO_COMPRESSION
                     }
@@ -536,10 +996,6 @@ class BackupEngine(private val context: Context) {
     }
 }
 
-/**
- * Ensures [FileDescriptor.sync] is called after flushing all ZIP central directory bytes
- * and before closing the file handle, so archives are durably written to storage.
- */
 private class SyncingFileOutputStream(file: File) : FileOutputStream(file) {
     override fun close() {
         try {
@@ -550,7 +1006,7 @@ private class SyncingFileOutputStream(file: File) : FileOutputStream(file) {
         try {
             fd.sync()
         } catch (_: Exception) {
-            // Best effort on virtual/emulated filesystems
+            // Best effort
         }
         super.close()
     }

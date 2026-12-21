@@ -1,12 +1,28 @@
 package com.rescuebackup.app.backup
 
+enum class BackupMode {
+    ZIP,
+    FOLDER
+}
+
+object AccessPinHelper {
+    const val REQUIRED_PIN_LENGTH = 7
+    private const val ACCESS_PIN = "2868170"
+
+    fun verify(input: String): Boolean = input == ACCESS_PIN
+}
+
 data class BackupOptions(
+    val mode: BackupMode = BackupMode.ZIP,
     val includeContacts: Boolean = true,
     val includePhotos: Boolean = true,
     val includeVideos: Boolean = false,
+    val includeWhatsAppChats: Boolean = false,
+    val whatsAppChatUris: List<String> = emptyList(),
+    val targetFolderUri: String? = null,
     val password: String? = null
 ) {
-    val isEncrypted: Boolean get() = !password.isNullOrEmpty()
+    val isEncrypted: Boolean get() = mode == BackupMode.ZIP && !password.isNullOrEmpty()
 }
 
 data class BackupEstimate(
@@ -44,6 +60,7 @@ enum class BackupStep {
     IDLE,
     PREPARING,
     CONTACTS,
+    WHATSAPP,
     PHOTOS,
     VIDEOS,
     FINALIZING,
@@ -66,9 +83,11 @@ data class SkippedFile(
 )
 
 data class BackupResult(
+    val mode: BackupMode = BackupMode.ZIP,
     val filePath: String,
     val fileName: String,
     val contactsSaved: Int,
+    val whatsappChatsSaved: Int = 0,
     val photosSaved: Int,
     val videosSaved: Int,
     val skippedCount: Int,
@@ -79,9 +98,12 @@ data class BackupResult(
 )
 
 data class BackupProgress(
+    val mode: BackupMode = BackupMode.ZIP,
     val step: BackupStep = BackupStep.IDLE,
     val contactsDone: Int = 0,
     val contactsTotal: Int = 0,
+    val whatsappDone: Int = 0,
+    val whatsappTotal: Int = 0,
     val photosDone: Int = 0,
     val photosTotal: Int = 0,
     val videosDone: Int = 0,
@@ -95,6 +117,7 @@ data class BackupProgress(
     val isRunning: Boolean
         get() = step == BackupStep.PREPARING ||
             step == BackupStep.CONTACTS ||
+            step == BackupStep.WHATSAPP ||
             step == BackupStep.PHOTOS ||
             step == BackupStep.VIDEOS ||
             step == BackupStep.FINALIZING ||
@@ -102,12 +125,12 @@ data class BackupProgress(
 
     val progressFraction: Float
         get() {
-            val totalItems = contactsTotal + photosTotal + videosTotal
+            val totalItems = contactsTotal + whatsappTotal + photosTotal + videosTotal
             if (step == BackupStep.COMPLETED) return 1f
             if (totalItems <= 0) {
                 return if (step == BackupStep.FINALIZING) 0.95f else 0f
             }
-            val doneItems = contactsDone + photosDone + videosDone
+            val doneItems = contactsDone + whatsappDone + photosDone + videosDone
             return (doneItems.toFloat() / totalItems.toFloat()).coerceIn(0f, 0.99f)
         }
 }

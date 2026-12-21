@@ -196,7 +196,9 @@ object BackupPathHelper {
         totalMediaBytes: Long,
         isEncrypted: Boolean,
         skippedFiles: List<SkippedFile>,
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = TimeZone.getDefault(),
+        whatsappChatsCount: Int = 0,
+        backupModeLabel: String = "ZIP"
     ): String {
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).apply {
             this.timeZone = timeZone
@@ -205,12 +207,14 @@ object BackupPathHelper {
         sb.append("RESCUE BACKUP - SUMMARY\n")
         sb.append("========================================\n")
         sb.append("Created:          ${formatter.format(Date(createdAtMillis))}\n")
+        sb.append("Mode:             $backupModeLabel\n")
         sb.append("Device:           $deviceManufacturer $deviceModel\n")
         sb.append("Android Version:  $androidVersion (API $sdkInt)\n")
         sb.append("App Version:      $appVersion\n")
         sb.append("Encrypted (AES):  ${if (isEncrypted) "Yes (AES-256)" else "No"}\n")
         sb.append("----------------------------------------\n")
         sb.append("Contacts saved:   $contactsCount\n")
+        sb.append("WhatsApp chats:   $whatsappChatsCount\n")
         sb.append("Photos saved:     $photosCount\n")
         sb.append("Videos saved:     $videosCount\n")
         sb.append("Total media size: ${formatBytes(totalMediaBytes)}\n")

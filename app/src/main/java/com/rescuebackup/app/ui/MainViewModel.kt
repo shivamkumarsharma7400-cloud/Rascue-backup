@@ -4,10 +4,12 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.rescuebackup.app.backup.AccessPinHelper
 import com.rescuebackup.app.backup.BackupEstimate
 import com.rescuebackup.app.backup.BackupEstimator
 import com.rescuebackup.app.backup.BackupFileExporter
 import com.rescuebackup.app.backup.BackupForegroundService
+import com.rescuebackup.app.backup.BackupMode
 import com.rescuebackup.app.backup.BackupOptions
 import com.rescuebackup.app.backup.BackupProgress
 import com.rescuebackup.app.backup.BackupStateHolder
@@ -41,15 +43,30 @@ data class ExportBanner(
     val detail: String = ""
 )
 
+enum class HomeValidationError {
+    NONE_SELECTED,
+    PASSWORD_EMPTY,
+    PASSWORD_MISMATCH,
+    FOLDER_NOT_SELECTED,
+    WHATSAPP_NOT_SELECTED
+}
+
 data class MainUiState(
     val currentScreen: AppScreen = AppScreen.HOME,
     val restoreReturnScreen: AppScreen = AppScreen.HOME,
+    val backupMode: BackupMode = BackupMode.ZIP,
     val includeContacts: Boolean = true,
     val includePhotos: Boolean = true,
     val includeVideos: Boolean = false,
+    val includeWhatsAppChats: Boolean = false,
+    val whatsAppChatUris: List<String> = emptyList(),
+    val targetFolderUri: String? = null,
+    val targetFolderLabel: String = "",
     val protectWithPassword: Boolean = false,
     val password: String = "",
     val confirmPassword: String = "",
+    val showPinGate: Boolean = false,
+    val pinError: Boolean = false,
     val estimate: BackupEstimate = BackupEstimate(isLoading = true),
     val permissions: PermissionSnapshot = PermissionSnapshot(
         contactsGranted = false,
@@ -65,17 +82,19 @@ data class MainUiState(
     val homeError: HomeValidationError? = null
 ) {
     fun toBackupOptions(): BackupOptions = BackupOptions(
+        mode = backupMode,
         includeContacts = includeContacts,
         includePhotos = includePhotos,
         includeVideos = includeVideos,
-        password = if (protectWithPassword && password.isNotEmpty()) password else null
+        includeWhatsAppChats = includeWhatsAppChats,
+        whatsAppChatUris = whatsAppChatUris,
+        targetFolderUri = targetFolderUri,
+        password = if (backupMode == BackupMode.ZIP && protectWithPassword && password.isNotEmpty()) {
+            password
+        } else {
+            null
+        }
     )
-}
-
-enum class HomeValidationError {
-    NONE_SELECTED,
-    PASSWORD_EMPTY,
-    PASSWORD_MISMATCH
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -92,6 +111,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 when (progress.step) {
                     BackupStep.PREPARING,
                     BackupStep.CONTACTS,
+                    BackupStep.WHATSAPP,
                     BackupStep.PHOTOS,
                     BackupStep.VIDEOS,
                     BackupStep.FINALIZING,
@@ -150,6 +170,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setBackupMode(mode: BackupMode) {
+        _uiState.update {
+            it.copy(
+                backupMode = mode,
+                protectWithPassword = if (mode == BackupMode.FOLDER) false else it.protectWithPassword,
+                homeError = null
+            )
+        }
+    }
+
+    fun setTargetFolder(uri: Uri, label: String) {
+        _uiState.update {
+            it.copy(
+                targetFolderUri = uri.toString(),
+                targetFolderLabel = label,
+                homeError = null
+            )
+        }
+    }
+
     fun setIncludeContacts(enabled: Boolean) {
         _uiState.update { it.copy(includeContacts = enabled, homeError = null) }
     }
@@ -160,6 +200,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setIncludeVideos(enabled: Boolean) {
         _uiState.update { it.copy(includeVideos = enabled, homeError = null) }
+    }
+
+    fun setIncludeWhatsAppChats(enabled: Boolean) {
+        _uiState.update { it.copy(includeWhatsAppChats = enabled, homeError = null) }
+    }
+
+    fun setWhatsAppChatUris(uris: List<Uri>) {
+        _uiState.update {
+            it.copy(
+                includeWhatsAppChats = if (uris.isNotEmpty()) true else it.includeWhatsAppChats,
+                whatsAppChatUris = uris.map { u -> u.toString() },
+                homeError = null
+            )
+        }
     }
 
     fun setProtectWithPassword(enabled: Boolean) {
@@ -183,11 +237,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onStartRescueClicked() {
         val state = _uiState.value
-        if (!state.includeContacts && !state.includePhotos && !state.includeVideos) {
+        if (!state.includeContacts &&
+            !state.includePhotos &&
+            !state.includeVideos &&
+            !state.includeWhatsAppChats
+        ) {
             _uiState.update { it.copy(homeError = HomeValidationError.NONE_SELECTED) }
             return
         }
-        if (state.protectWithPassword) {
+        if (state.includeWhatsAppChats && state.whatsAppChatUris.isEmpty()) {
+            _uiState.update { it.copy(homeError = HomeValidationError.WHATSAPP_NOT_SELECTED) }
+            return
+        }
+        if (state.backupMode == BackupMode.FOLDER && state.targetFolderUri.isNullOrBlank()) {
+            _uiState.update { it.copy(homeError = HomeValidationError.FOLDER_NOT_SELECTED) }
+            return
+        }
+        if (state.backupMode == BackupMode.ZIP && state.protectWithPassword) {
             if (state.password.isBlank()) {
                 _uiState.update { it.copy(homeError = HomeValidationError.PASSWORD_EMPTY) }
                 return
@@ -198,14 +264,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        val snapshot = PermissionHelper.getSnapshot(getApplication())
-        _uiState.update {
-            it.copy(
-                permissions = snapshot,
-                homeError = null,
-                permanentlyDenied = false,
-                currentScreen = AppScreen.PERMISSIONS
-            )
+        // Open 7-digit OTP-style access gate before proceeding
+        _uiState.update { it.copy(showPinGate = true, pinError = false, homeError = null) }
+    }
+
+    fun dismissPinGate() {
+        _uiState.update { it.copy(showPinGate = false, pinError = false) }
+    }
+
+    fun submitPin(pin: String): Boolean {
+        return if (AccessPinHelper.verify(pin)) {
+            val snapshot = PermissionHelper.getSnapshot(getApplication())
+            _uiState.update {
+                it.copy(
+                    showPinGate = false,
+                    pinError = false,
+                    permissions = snapshot,
+                    permanentlyDenied = false,
+                    currentScreen = AppScreen.PERMISSIONS
+                )
+            }
+            true
+        } else {
+            _uiState.update { it.copy(pinError = true) }
+            false
+        }
+    }
+
+    fun clearPinError() {
+        if (_uiState.value.pinError) {
+            _uiState.update { it.copy(pinError = false) }
         }
     }
 
@@ -346,6 +434,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTempBackup() {
         val result = backupProgress.value.result ?: return
+        if (result.mode == BackupMode.FOLDER) return
         viewModelScope.launch(Dispatchers.IO) {
             BackupFileExporter.deleteFile(result.filePath)
             _uiState.update {

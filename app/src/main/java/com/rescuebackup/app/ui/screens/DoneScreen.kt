@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rescuebackup.app.R
+import com.rescuebackup.app.backup.BackupMode
 import com.rescuebackup.app.backup.BackupPathHelper
 import com.rescuebackup.app.backup.BackupResult
 import com.rescuebackup.app.ui.ExportBanner
@@ -120,7 +121,11 @@ fun DoneScreen(
                 modifier = Modifier.size(64.dp)
             )
             Text(
-                text = stringResource(R.string.done_title),
+                text = if (result.mode == BackupMode.FOLDER) {
+                    stringResource(R.string.done_folder_saved_title)
+                } else {
+                    stringResource(R.string.done_title)
+                },
                 style = MaterialTheme.typography.headlineLarge,
                 color = CoderColors.TextPrimary,
                 textAlign = TextAlign.Center
@@ -178,6 +183,14 @@ fun DoneScreen(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp
                     )
+                    if (result.whatsappChatsSaved > 0) {
+                        Text(
+                            text = stringResource(R.string.done_whatsapp_saved, result.whatsappChatsSaved),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 14.sp,
+                            color = CoderColors.TerminalGreen
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.done_photos_saved, result.photosSaved),
                         fontFamily = FontFamily.Monospace,
@@ -300,71 +313,84 @@ fun DoneScreen(
                 }
             }
 
-            // Primary action: SAF Download backup (ZIP)
-            Button(
-                onClick = onDownloadZip,
-                enabled = !tempFileDeleted && !isExportingCopy,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CoderColors.Amber,
-                    contentColor = CoderColors.Background
-                )
-            ) {
-                Icon(Icons.Outlined.Download, contentDescription = null)
-                Spacer(Modifier.width(10.dp))
+            if (result.mode == BackupMode.FOLDER) {
+                TerminalCard(
+                    borderColor = CoderColors.TerminalGreen.copy(alpha = 0.6f),
+                    containerColor = CoderColors.TerminalGreenDim.copy(alpha = 0.55f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.done_folder_saved_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CoderColors.TextPrimary
+                    )
+                }
+            } else {
+                // Primary action: SAF Download backup (ZIP)
+                Button(
+                    onClick = onDownloadZip,
+                    enabled = !tempFileDeleted && !isExportingCopy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CoderColors.Amber,
+                        contentColor = CoderColors.Background
+                    )
+                ) {
+                    Icon(Icons.Outlined.Download, contentDescription = null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.done_download_zip),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.done_download_zip),
-                    style = MaterialTheme.typography.titleLarge
+                    text = stringResource(R.string.done_usb_eject_tip),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CoderColors.TextSecondary,
+                    textAlign = TextAlign.Center
                 )
-            }
-            Text(
-                text = stringResource(R.string.done_usb_eject_tip),
-                style = MaterialTheme.typography.bodyMedium,
-                color = CoderColors.TextSecondary,
-                textAlign = TextAlign.Center
-            )
 
-            // One-tap Save to Downloads (Android 10+)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                OutlinedButton(
-                    onClick = onSaveToDownloads,
+                // One-tap Save to Downloads (Android 10+)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    OutlinedButton(
+                        onClick = onSaveToDownloads,
+                        enabled = !tempFileDeleted && !isExportingCopy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.done_save_downloads),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+
+                // Share button
+                Button(
+                    onClick = onShare,
                     enabled = !tempFileDeleted && !isExportingCopy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CoderColors.TerminalGreen,
+                        contentColor = CoderColors.Background
+                    )
                 ) {
-                    Icon(Icons.Outlined.Download, contentDescription = null)
+                    Icon(Icons.Outlined.Share, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.done_save_downloads),
+                        text = stringResource(R.string.done_share),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-            }
-
-            // Share button
-            Button(
-                onClick = onShare,
-                enabled = !tempFileDeleted && !isExportingCopy,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CoderColors.TerminalGreen,
-                    contentColor = CoderColors.Background
-                )
-            ) {
-                Icon(Icons.Outlined.Share, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.done_share),
-                    style = MaterialTheme.typography.titleMedium
-                )
             }
 
             // Open how to restore
@@ -383,7 +409,7 @@ fun DoneScreen(
                 )
             }
 
-            if (!tempFileDeleted) {
+            if (result.mode == BackupMode.ZIP && !tempFileDeleted) {
                 TextButton(
                     onClick = { showDeleteConfirm = true },
                     modifier = Modifier.heightIn(min = 48.dp)

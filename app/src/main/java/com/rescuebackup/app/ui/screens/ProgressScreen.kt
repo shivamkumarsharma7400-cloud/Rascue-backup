@@ -143,6 +143,7 @@ fun ProgressScreen(
 
             val stepLabel = when (progress.step) {
                 BackupStep.CONTACTS -> stringResource(R.string.progress_step_contacts)
+                BackupStep.WHATSAPP -> stringResource(R.string.progress_step_whatsapp)
                 BackupStep.PHOTOS -> stringResource(R.string.progress_step_photos)
                 BackupStep.VIDEOS -> stringResource(R.string.progress_step_videos)
                 BackupStep.FINALIZING -> stringResource(R.string.progress_step_finalizing)
@@ -205,6 +206,17 @@ fun ProgressScreen(
                                 R.string.progress_contacts_count,
                                 progress.contactsDone,
                                 progress.contactsTotal
+                            )
+                        )
+                    }
+                    if (progress.whatsappTotal > 0 || progress.step == BackupStep.WHATSAPP) {
+                        LogRow(
+                            tag = "[WA]",
+                            tagColor = CoderColors.TerminalGreen,
+                            message = stringResource(
+                                R.string.progress_whatsapp_count,
+                                progress.whatsappDone,
+                                progress.whatsappTotal
                             )
                         )
                     }

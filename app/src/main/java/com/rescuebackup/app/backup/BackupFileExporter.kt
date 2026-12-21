@@ -14,7 +14,7 @@ import java.io.IOException
 
 object BackupFileExporter {
 
-    private const val COPY_BUFFER_SIZE = 64 * 1024
+    private const val COPY_BUFFER_SIZE = 1024 * 1024 // 1 MB buffer for faster USB / flash I/O
     private const val BACKUPS_SUBDIR = "backups"
 
     fun getTempBackupDir(context: Context): File {
