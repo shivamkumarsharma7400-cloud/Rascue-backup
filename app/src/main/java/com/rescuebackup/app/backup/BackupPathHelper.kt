@@ -51,7 +51,7 @@ object BackupPathHelper {
 
         // Strip any directory prefix that might appear in weird MediaStore rows
         val baseOnly = trimmed.substringAfterLast('/').substringAfterLast('\\')
-        var cleaned = ILLEGAL_CHARS_REGEX.matcher(baseOnly).replaceAll("_")
+        var cleaned = ILLEGAL_CHARS_REGEX.replace(baseOnly, "_")
             .replace(Regex("\\s+"), " ")
             .trim()
 
