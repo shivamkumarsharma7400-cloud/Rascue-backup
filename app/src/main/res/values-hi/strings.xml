@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rescue Backup</string>
+    <string name="app_logo_desc">Rescue Backup शील्ड और लाइफबॉय लोगो</string>
+
+    <!-- Language toggle -->
+    <string name="language_english">EN</string>
+    <string name="language_hindi">हिंदी</string>
+    <string name="language_switch_desc">ऐप की भाषा बदलें</string>
+
+    <!-- Home screen -->
+    <string name="home_subtitle">आपके संपर्क और फ़ोटो एक ZIP फ़ाइल में सुरक्षित रखता है। बिना इंटरनेट के काम करता है।</string>
+    <string name="home_start_rescue">बैकअप शुरू करें</string>
+    <string name="home_include_contacts">संपर्क (Contacts)</string>
+    <string name="home_include_photos">फ़ोटो (Photos)</string>
+    <string name="home_include_videos">वीडियो (बहुत बड़ा हो सकता है)</string>
+    <string name="home_estimate_title">क्या सेव होगा</string>
+    <string name="home_estimate_grant_hint">सही संख्या देखने के लिए “बैकअप शुरू करें” दबाएँ और अनुमति दें।</string>
+    <string name="home_estimate_contacts">संपर्क: %1$d</string>
+    <string name="home_estimate_photos">फ़ोटो: %1$d (%2$s)</string>
+    <string name="home_estimate_videos">वीडियो: %1$d (%2$s)</string>
+    <string name="home_estimate_total">अनुमानित ZIP आकार: %1$s</string>
+    <string name="home_estimate_free">फ़ोन में खाली जगह: %1$s</string>
+    <string name="home_estimate_calculating">गणना हो रही है…</string>
+    <string name="home_low_storage_warning">जगह कम है: लगभग %1$s खाली जगह चाहिए, लेकिन केवल %2$s उपलब्ध है। वीडियो बंद करें या पहले जगह खाली करें।</string>
+    <string name="home_select_something">कृपया कम से कम एक विकल्प चुनें (संपर्क, फ़ोटो, या वीडियो)।</string>
+    <string name="home_password_toggle">ZIP पर पासवर्ड लगाएँ</string>
+    <string name="home_password_label">पासवर्ड</string>
+    <string name="home_password_confirm_label">पासवर्ड दोबारा लिखें</string>
+    <string name="home_password_warning">चेतावनी: अगर आप यह पासवर्ड भूल गए, तो कोई भी आपकी बैकअप ZIP फ़ाइल नहीं खोल पाएगा।</string>
+    <string name="home_password_mismatch">दोनों पासवर्ड एक जैसे नहीं हैं।</string>
+    <string name="home_password_empty">पासवर्ड डालें या पासवर्ड विकल्प बंद करें।</string>
+    <string name="home_how_to_restore">वापस कैसे लाएँ (Restore)</string>
+    <string name="home_offline_badge">100% ऑफ़लाइन • डेटा कभी फ़ोन से बाहर नहीं जाता</string>
+    <string name="home_show_password">पासवर्ड दिखाएँ</string>
+    <string name="home_hide_password">पासवर्ड छिपाएँ</string>
+
+    <!-- Permission screen -->
+    <string name="perm_title">अनुमति दें</string>
+    <string name="perm_subtitle">आपका डेटा पढ़ने और सेव करने के लिए इन अनुमतियों की ज़रूरत है। सब कुछ फ़ोन पर ऑफ़लाइन रहता है।</string>
+    <string name="perm_contacts_title">संपर्क (Contacts)</string>
+    <string name="perm_contacts_desc">ताकि सभी नाम, नंबर और ईमेल contacts.vcf और CSV में सेव हो सकें।</string>
+    <string name="perm_photos_title">फ़ोटो (Photos)</string>
+    <string name="perm_photos_desc">ताकि आपकी तस्वीरें साल और महीने के फ़ोल्डर में सेव हो सकें।</string>
+    <string name="perm_videos_title">वीडियो (Videos)</string>
+    <string name="perm_videos_desc">ताकि आपके वीडियो भी ZIP बैकअप में सेव हो सकें।</string>
+    <string name="perm_notifications_title">सूचनाएँ (Notifications)</string>
+    <string name="perm_notifications_desc">ताकि ऐप बंद करने या स्क्रीन ऑफ़ होने पर भी बैकअप की प्रगति दिखे।</string>
+    <string name="perm_status_granted">अनुमति है</string>
+    <string name="perm_status_needed">आवश्यक</string>
+    <string name="perm_status_partial">केवल चुनी हुई</string>
+    <string name="perm_status_optional">वैकल्पिक</string>
+    <string name="perm_partial_title">केवल चुनी हुई फ़ोटो सेव होंगी</string>
+    <string name="perm_partial_body">आपने केवल कुछ फ़ोटो की अनुमति दी है। सभी फ़ोटो सेव करने के लिए “सेटिंग्स खोलें” दबाएँ → Permissions → Photos and videos → “Allow all” चुनें।</string>
+    <string name="perm_denied_title">आगे बढ़ने के लिए अनुमति ज़रूरी है</string>
+    <string name="perm_denied_body">अनुमति स्थायी रूप से बंद कर दी गई है। कृपया “सेटिंग्स खोलें” दबाएँ, Permissions में जाएँ और अनुमति चालू करें।</string>
+    <string name="perm_allow_button">अनुमति दें</string>
+    <string name="perm_continue_button">अभी बैकअप शुरू करें</string>
+    <string name="perm_continue_partial_button">केवल चुनी हुई फ़ोटो का बैकअप लें</string>
+    <string name="perm_open_settings">सेटिंग्स खोलें</string>
+    <string name="perm_back">वापस</string>
+
+    <!-- Progress screen -->
+    <string name="progress_title">बैकअप सेव हो रहा है…</string>
+    <string name="progress_keep_on">स्क्रीन खुली रखें या दूसरा ऐप इस्तेमाल करें—बैकअप पीछे चलता रहेगा।</string>
+    <string name="progress_step_preparing">तैयारी हो रही है…</string>
+    <string name="progress_step_contacts">संपर्क सेव हो रहे हैं…</string>
+    <string name="progress_step_photos">फ़ोटो सेव हो रही हैं…</string>
+    <string name="progress_step_videos">वीडियो सेव हो रहे हैं…</string>
+    <string name="progress_step_finalizing">ZIP फ़ाइल तैयार हो रही है…</string>
+    <string name="progress_step_cancelling">रद्द हो रहा है और अस्थायी फ़ाइल हटाई जा रही है…</string>
+    <string name="progress_contacts_count">संपर्क: %1$d / %2$d</string>
+    <string name="progress_photos_count">फ़ोटो: %1$d / %2$d</string>
+    <string name="progress_videos_count">वीडियो: %1$d / %2$d</string>
+    <string name="progress_written_size">अब तक सेव हुआ: %1$s</string>
+    <string name="progress_estimated_size">अनुमानित कुल: %1$s</string>
+    <string name="progress_percent">%1$d%%</string>
+    <string name="progress_cancel">रद्द करें</string>
+    <string name="progress_cancel_confirm_title">बैकअप रद्द करें?</string>
+    <string name="progress_cancel_confirm_body">अधूरी बैकअप फ़ाइल हटा दी जाएगी।</string>
+    <string name="progress_cancel_yes">हाँ, रद्द करें</string>
+    <string name="progress_cancel_no">जारी रखें</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">बैकअप प्रगति</string>
+    <string name="notif_channel_desc">जब Rescue Backup फ़ाइलें सेव करता है तो प्रगति दिखाता है।</string>
+    <string name="notif_title">Rescue Backup चल रहा है</string>
+    <string name="notif_done_title">बैकअप पूरा हुआ</string>
+    <string name="notif_done_text">सेव या शेयर करने के लिए टैप करें: %1$s (%2$s)</string>
+    <string name="notif_error_title">बैकअप असफल हुआ</string>
+    <string name="notif_cancel_action">रद्द करें</string>
+
+    <!-- Done screen -->
+    <string name="done_title">बैकअप तैयार है!</string>
+    <string name="done_subtitle">इस ZIP फ़ाइल को किसी सुरक्षित जगह रखें—जैसे कंप्यूटर, USB पेनड्राइव, या Downloads।</string>
+    <string name="done_file_name">फ़ाइल: %1$s</string>
+    <string name="done_contacts_saved">सेव किए गए संपर्क: %1$d</string>
+    <string name="done_photos_saved">सेव की गई फ़ोटो: %1$d</string>
+    <string name="done_videos_saved">सेव किए गए वीडियो: %1$d</string>
+    <string name="done_zip_size">ZIP आकार: %1$s</string>
+    <string name="done_time_taken">लगा समय: %1$s</string>
+    <string name="done_skipped_warning">%1$d फ़ाइलें पढ़ी नहीं जा सकीं और छोड़ दी गईं। सूची के लिए ZIP के अंदर backup_info.txt देखें।</string>
+    <string name="done_encrypted_note">यह ZIP आपके पासवर्ड (AES-256) से सुरक्षित है।</string>
+    <string name="done_download_zip">बैकअप डाउनलोड करें (ZIP)</string>
+    <string name="done_download_hint">कोई भी जगह चुनें: USB पेनड्राइव (OTG), SD कार्ड, या Downloads</string>
+    <string name="done_save_downloads">Downloads में सेव करें</string>
+    <string name="done_share">शेयर करें</string>
+    <string name="done_how_to_restore">वापस कैसे लाएँ देखें</string>
+    <string name="done_delete_temp">अस्थायी बैकअप हटाएँ</string>
+    <string name="done_delete_temp_confirm_title">अस्थायी ZIP हटाएँ?</string>
+    <string name="done_delete_temp_confirm_body">ऐसा केवल तभी करें जब आप बैकअप को कहीं और सेव या शेयर कर चुके हों।</string>
+    <string name="done_delete_confirm_yes">हटाएँ</string>
+    <string name="done_delete_confirm_no">रद्द करें</string>
+    <string name="done_saved_success">बैकअप सफलतापूर्वक सेव हो गया!</string>
+    <string name="done_saved_downloads_success">Downloads में सेव हुआ: %1$s</string>
+    <string name="done_save_failed">फ़ाइल सेव नहीं हो सकी: %1$s</string>
+    <string name="done_saving">कॉपी सेव हो रही है…</string>
+    <string name="done_temp_deleted">अस्थायी बैकअप हटा दिया गया।</string>
+    <string name="done_new_backup">नया बैकअप शुरू करें</string>
+    <string name="done_share_chooser">बैकअप ZIP शेयर करें</string>
+
+    <!-- Error state -->
+    <string name="error_title">बैकअप पूरा नहीं हो सका</string>
+    <string name="error_default">ZIP फ़ाइल बनाते समय कोई समस्या आ गई।</string>
+    <string name="error_back_home">होम पर वापस जाएँ</string>
+    <string name="error_try_again">फिर से कोशिश करें</string>
+    <string name="error_not_enough_space">ZIP फ़ाइल बनाने के लिए फ़ोन में पर्याप्त खाली जगह नहीं है।</string>
+
+    <!-- Restore instructions screen -->
+    <string name="restore_title">वापस कैसे लाएँ (Restore)</string>
+    <string name="restore_intro">आपका बैकअप एक सामान्य ZIP फ़ाइल है जो किसी भी कंप्यूटर या फ़ोन पर खुल जाती है।</string>
+    <string name="restore_step_1_title">1. ZIP फ़ाइल सुरक्षित जगह रखें</string>
+    <string name="restore_step_1_body">इसकी एक कॉपी लैपटॉप, कंप्यूटर, USB पेनड्राइव, या Google Drive में रखें।</string>
+    <string name="restore_step_2_title">2. ZIP फ़ाइल खोलें (Extract करें)</string>
+    <string name="restore_step_2_body">Windows पर: ZIP पर राइट-क्लिक करें → Extract All। Mac पर: डबल-क्लिक करें। Android पर: Files ऐप में खोलें और Extract दबाएँ। पासवर्ड होने पर कंप्यूटर पर 7-Zip या WinRAR इस्तेमाल करें।</string>
+    <string name="restore_step_3_title">3. संपर्क (Contacts) वापस लाएँ</string>
+    <string name="restore_step_3_body">नए फ़ोन पर Contacts फ़ोल्डर खोलें और contacts.vcf पर टैप करें। Contacts / Import चुनें। contacts.csv Excel में खुलती है, और contacts_readable.txt Notepad में पढ़ी जा सकती है।</string>
+    <string name="restore_step_4_title">4. फ़ोटो और वीडियो वापस लाएँ</string>
+    <string name="restore_step_4_body">Photos फ़ोल्डर (और अगर वीडियो हों तो Videos फ़ोल्डर) को नए फ़ोन के Pictures या DCIM फ़ोल्डर में कॉपी करें। गैलरी ऐप में वे अपने आप दिखने लगेंगे।</string>
+    <string name="restore_step_5_title">5. backup_info.txt देखें</string>
+    <string name="restore_step_5_body">ZIP के अंदर backup_info.txt में बैकअप की तारीख, कुल संख्या और छोड़ी गई फ़ाइलों की जानकारी होती है।</string>
+    <string name="restore_back">वापस</string>
+</resources>

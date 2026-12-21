@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rescue Backup</string>
+    <string name="app_logo_desc">Rescue Backup shield and lifebuoy logo</string>
+
+    <!-- Language toggle -->
+    <string name="language_english">EN</string>
+    <string name="language_hindi">हिंदी</string>
+    <string name="language_switch_desc">Switch app language</string>
+
+    <!-- Home screen -->
+    <string name="home_subtitle">Saves your contacts and photos into one ZIP file. Works offline.</string>
+    <string name="home_start_rescue">Start Rescue</string>
+    <string name="home_include_contacts">Contacts</string>
+    <string name="home_include_photos">Photos</string>
+    <string name="home_include_videos">Videos (may be very large)</string>
+    <string name="home_estimate_title">What will be saved</string>
+    <string name="home_estimate_grant_hint">Tap Start Rescue to allow access and calculate exact counts.</string>
+    <string name="home_estimate_contacts">Contacts: %1$d</string>
+    <string name="home_estimate_photos">Photos: %1$d (%2$s)</string>
+    <string name="home_estimate_videos">Videos: %1$d (%2$s)</string>
+    <string name="home_estimate_total">Estimated ZIP size: %1$s</string>
+    <string name="home_estimate_free">Free phone storage: %1$s</string>
+    <string name="home_estimate_calculating">Calculating…</string>
+    <string name="home_low_storage_warning">Low storage warning: You need about %1$s free space, but only %2$s is available. Try turning off Videos or freeing space first.</string>
+    <string name="home_select_something">Please turn on at least one option (Contacts, Photos, or Videos).</string>
+    <string name="home_password_toggle">Protect ZIP with password</string>
+    <string name="home_password_label">Password</string>
+    <string name="home_password_confirm_label">Confirm password</string>
+    <string name="home_password_warning">Warning: If you forget this password, nobody can open or recover your backup ZIP.</string>
+    <string name="home_password_mismatch">Passwords do not match.</string>
+    <string name="home_password_empty">Enter a password or turn off password protection.</string>
+    <string name="home_how_to_restore">How to restore</string>
+    <string name="home_offline_badge">100% Offline • Data never leaves your phone</string>
+    <string name="home_show_password">Show password</string>
+    <string name="home_hide_password">Hide password</string>
+
+    <!-- Permission screen -->
+    <string name="perm_title">Allow Access</string>
+    <string name="perm_subtitle">Rescue Backup needs these permissions to read and save your data. Everything stays offline on your phone.</string>
+    <string name="perm_contacts_title">Contacts</string>
+    <string name="perm_contacts_desc">So we can save all phone numbers, names, and emails into contacts.vcf and CSV.</string>
+    <string name="perm_photos_title">Photos</string>
+    <string name="perm_photos_desc">So we can copy your pictures into organized year and month folders.</string>
+    <string name="perm_videos_title">Videos</string>
+    <string name="perm_videos_desc">So we can include your videos in the ZIP backup.</string>
+    <string name="perm_notifications_title">Notifications</string>
+    <string name="perm_notifications_desc">So we can show backup progress even if you switch apps or turn off the screen.</string>
+    <string name="perm_status_granted">Allowed</string>
+    <string name="perm_status_needed">Needed</string>
+    <string name="perm_status_partial">Selected only</string>
+    <string name="perm_status_optional">Optional</string>
+    <string name="perm_partial_title">Only selected photos will be saved</string>
+    <string name="perm_partial_body">You allowed access to only selected photos. To save ALL photos on your phone, tap Open Settings, go to Permissions → Photos and videos, and choose “Allow all”.</string>
+    <string name="perm_denied_title">Permission needed to continue</string>
+    <string name="perm_denied_body">Permission was permanently denied. Please tap Open Settings, go to Permissions, and allow the required access.</string>
+    <string name="perm_allow_button">Allow Permissions</string>
+    <string name="perm_continue_button">Start Backup Now</string>
+    <string name="perm_continue_partial_button">Backup Selected Only</string>
+    <string name="perm_open_settings">Open Settings</string>
+    <string name="perm_back">Back</string>
+
+    <!-- Progress screen -->
+    <string name="progress_title">Saving your backup…</string>
+    <string name="progress_keep_on">Keep this screen open or switch apps—backup continues in the background.</string>
+    <string name="progress_step_preparing">Preparing…</string>
+    <string name="progress_step_contacts">Saving contacts…</string>
+    <string name="progress_step_photos">Saving photos…</string>
+    <string name="progress_step_videos">Saving videos…</string>
+    <string name="progress_step_finalizing">Finishing ZIP file…</string>
+    <string name="progress_step_cancelling">Cancelling and deleting temporary file…</string>
+    <string name="progress_contacts_count">Contacts: %1$d / %2$d</string>
+    <string name="progress_photos_count">Photos: %1$d / %2$d</string>
+    <string name="progress_videos_count">Videos: %1$d / %2$d</string>
+    <string name="progress_written_size">Saved so far: %1$s</string>
+    <string name="progress_estimated_size">Estimated total: %1$s</string>
+    <string name="progress_percent">%1$d%%</string>
+    <string name="progress_cancel">Cancel</string>
+    <string name="progress_cancel_confirm_title">Cancel backup?</string>
+    <string name="progress_cancel_confirm_body">The unfinished backup file will be deleted.</string>
+    <string name="progress_cancel_yes">Yes, cancel</string>
+    <string name="progress_cancel_no">Keep saving</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Backup Progress</string>
+    <string name="notif_channel_desc">Shows live progress while Rescue Backup saves your files.</string>
+    <string name="notif_title">Rescue Backup in progress</string>
+    <string name="notif_done_title">Backup complete</string>
+    <string name="notif_done_text">Tap to save or share %1$s (%2$s)</string>
+    <string name="notif_error_title">Backup failed</string>
+    <string name="notif_cancel_action">Cancel</string>
+
+    <!-- Done screen -->
+    <string name="done_title">Backup Ready!</string>
+    <string name="done_subtitle">Save this ZIP file somewhere safe—like a computer, USB pendrive, or Downloads.</string>
+    <string name="done_file_name">File: %1$s</string>
+    <string name="done_contacts_saved">Contacts saved: %1$d</string>
+    <string name="done_photos_saved">Photos saved: %1$d</string>
+    <string name="done_videos_saved">Videos saved: %1$d</string>
+    <string name="done_zip_size">ZIP size: %1$s</string>
+    <string name="done_time_taken">Time taken: %1$s</string>
+    <string name="done_skipped_warning">%1$d file(s) could not be read and were skipped. See backup_info.txt inside the ZIP for the list.</string>
+    <string name="done_encrypted_note">This ZIP is protected with your password (AES-256).</string>
+    <string name="done_download_zip">Download backup (ZIP)</string>
+    <string name="done_download_hint">Pick any folder: USB pendrive (OTG), SD card, or Downloads</string>
+    <string name="done_save_downloads">Save to Downloads</string>
+    <string name="done_share">Share</string>
+    <string name="done_how_to_restore">Open how to restore</string>
+    <string name="done_delete_temp">Delete temporary backup</string>
+    <string name="done_delete_temp_confirm_title">Delete temporary ZIP?</string>
+    <string name="done_delete_temp_confirm_body">Only do this after you have saved or shared your backup somewhere else.</string>
+    <string name="done_delete_confirm_yes">Delete</string>
+    <string name="done_delete_confirm_no">Cancel</string>
+    <string name="done_saved_success">Backup saved successfully!</string>
+    <string name="done_saved_downloads_success">Saved to Downloads: %1$s</string>
+    <string name="done_save_failed">Could not save file: %1$s</string>
+    <string name="done_saving">Saving copy…</string>
+    <string name="done_temp_deleted">Temporary backup deleted.</string>
+    <string name="done_new_backup">Start new backup</string>
+    <string name="done_share_chooser">Share backup ZIP</string>
+
+    <!-- Error state -->
+    <string name="error_title">Backup could not finish</string>
+    <string name="error_default">Something went wrong while creating the ZIP file.</string>
+    <string name="error_back_home">Back to Home</string>
+    <string name="error_try_again">Try Again</string>
+    <string name="error_not_enough_space">Not enough free storage on this phone to build the ZIP file.</string>
+
+    <!-- Restore instructions screen -->
+    <string name="restore_title">How to restore</string>
+    <string name="restore_intro">Your backup is a normal ZIP file that opens on any computer or phone.</string>
+    <string name="restore_step_1_title">1. Copy the ZIP somewhere safe</string>
+    <string name="restore_step_1_body">Keep a copy on a laptop, computer, USB pendrive, or Google Drive.</string>
+    <string name="restore_step_2_title">2. Extract (unzip) the file</string>
+    <string name="restore_step_2_body">On Windows: right-click the ZIP → Extract All. On Mac: double-click it. On Android: open it in your Files app and tap Extract. If you set a password, use 7-Zip or WinRAR on a computer.</string>
+    <string name="restore_step_3_title">3. Restore your Contacts</string>
+    <string name="restore_step_3_body">On your new phone, open the extracted Contacts folder and tap contacts.vcf. Choose Contacts / Import to add everyone back. contacts.csv opens in Excel, and contacts_readable.txt can be read in Notepad.</string>
+    <string name="restore_step_4_title">4. Restore your Photos and Videos</string>
+    <string name="restore_step_4_body">Copy the Photos folder (and Videos folder, if saved) onto your new phone inside Pictures or DCIM. Your gallery app will show them automatically.</string>
+    <string name="restore_step_5_title">5. Check backup_info.txt</string>
+    <string name="restore_step_5_body">Inside the ZIP, backup_info.txt lists the backup date, counts, and any files that were skipped.</string>
+    <string name="restore_back">Back</string>
+</resources>

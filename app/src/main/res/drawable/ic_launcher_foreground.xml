@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield silhouette -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,20 L80,30 L80,53 C80,69.5 68.8,83.2 54,88 C39.2,83.2 28,69.5 28,53 L28,30 Z" />
+    <!-- Inner teal shield -->
+    <path
+        android:fillColor="#0F4C5C"
+        android:pathData="M54,26 L74,33.7 L74,52.8 C74,66.1 65.2,77.3 54,81.5 C42.8,77.3 34,66.1 34,52.8 L34,33.7 Z" />
+    <!-- Lifebuoy outer ring -->
+    <path
+        android:fillColor="#E36414"
+        android:pathData="M54,37 A15,15 0 1,0 54,67 A15,15 0 1,0 54,37 Z M54,45 A7,7 0 1,1 54,59 A7,7 0 1,1 54,45 Z" />
+    <!-- Four white lifebuoy bands -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,37.2 L57,37.2 L57,45.2 L51,45.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,58.8 L57,58.8 L57,66.8 L51,66.8 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39.2,49 L47.2,49 L47.2,55 L39.2,55 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60.8,49 L68.8,49 L68.8,55 L60.8,55 Z" />
+</vector>

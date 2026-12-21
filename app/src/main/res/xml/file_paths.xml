@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path
+        name="backups_external"
+        path="backups/" />
+    <files-path
+        name="backups_internal"
+        path="backups/" />
+    <cache-path
+        name="backups_cache"
+        path="backups/" />
+</paths>
