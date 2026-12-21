@@ -11,8 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import com.rescuebackup.app.ui.components.TerminalGridBackground
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
@@ -95,13 +103,20 @@ class MainActivity : AppCompatActivity() {
             }
 
             RescueBackupTheme {
-                Surface(
+                TerminalGridBackground(
                     modifier = Modifier
                         .fillMaxSize()
-                        .safeDrawingPadding(),
-                    color = MaterialTheme.colorScheme.background
+                        .safeDrawingPadding()
                 ) {
-                    when (state.currentScreen) {
+                    AnimatedContent(
+                        targetState = state.currentScreen,
+                        transitionSpec = {
+                            (fadeIn(tween(240)) + slideInHorizontally(tween(260)) { it / 12 }) togetherWith
+                                (fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { -it / 16 })
+                        },
+                        label = "screen_transition"
+                    ) { screen ->
+                    when (screen) {
                         AppScreen.HOME -> HomeScreen(
                             state = state,
                             currentLanguageTag = currentLanguageTag,
@@ -191,6 +206,7 @@ class MainActivity : AppCompatActivity() {
                         AppScreen.RESTORE -> RestoreScreen(
                             onBack = viewModel::closeRestoreScreen
                         )
+                    }
                     }
                 }
             }

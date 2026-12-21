@@ -1,6 +1,7 @@
 package com.rescuebackup.app.ui.screens
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,16 +24,16 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,14 +44,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rescuebackup.app.R
 import com.rescuebackup.app.backup.BackupPathHelper
 import com.rescuebackup.app.backup.BackupResult
 import com.rescuebackup.app.ui.ExportBanner
 import com.rescuebackup.app.ui.ExportMessageKind
+import com.rescuebackup.app.ui.components.TerminalCard
+import com.rescuebackup.app.ui.theme.CoderColors
 
 @Composable
 fun DoneScreen(
@@ -70,6 +75,7 @@ fun DoneScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
+            containerColor = CoderColors.SurfaceElevated,
             title = { Text(stringResource(R.string.done_delete_temp_confirm_title)) },
             text = { Text(stringResource(R.string.done_delete_temp_confirm_body)) },
             confirmButton = {
@@ -81,7 +87,7 @@ fun DoneScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.done_delete_confirm_yes),
-                        color = MaterialTheme.colorScheme.error
+                        color = CoderColors.Danger
                     )
                 }
             },
@@ -97,7 +103,7 @@ fun DoneScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(horizontal = 18.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
@@ -110,50 +116,78 @@ fun DoneScreen(
             Icon(
                 imageVector = Icons.Outlined.CheckCircle,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
+                tint = CoderColors.TerminalGreen,
                 modifier = Modifier.size(64.dp)
             )
             Text(
                 text = stringResource(R.string.done_title),
                 style = MaterialTheme.typography.headlineLarge,
+                color = CoderColors.TextPrimary,
                 textAlign = TextAlign.Center
             )
+            if (result.footerVerified) {
+                Surface(
+                    color = CoderColors.TerminalGreenDim.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, CoderColors.TerminalGreen.copy(alpha = 0.6f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.VerifiedUser,
+                            contentDescription = null,
+                            tint = CoderColors.TerminalGreen,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.done_verified_badge),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CoderColors.TerminalGreen
+                        )
+                    }
+                }
+            }
             Text(
                 text = stringResource(R.string.done_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CoderColors.TextSecondary,
                 textAlign = TextAlign.Center
             )
 
-            // Summary card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            // Summary terminal card
+            TerminalCard(
+                headerTitle = stringResource(R.string.done_terminal_summary),
+                borderColor = CoderColors.TerminalGreen.copy(alpha = 0.5f),
+                trailingBadge = "EXIT 0"
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(R.string.done_file_name, result.fileName),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CoderColors.Cyan
                     )
                     Text(
                         text = stringResource(R.string.done_contacts_saved, result.contactsSaved),
-                        style = MaterialTheme.typography.bodyLarge
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 14.sp
                     )
                     Text(
                         text = stringResource(R.string.done_photos_saved, result.photosSaved),
-                        style = MaterialTheme.typography.bodyLarge
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 14.sp
                     )
                     if (result.videosSaved > 0) {
                         Text(
                             text = stringResource(R.string.done_videos_saved, result.videosSaved),
-                            style = MaterialTheme.typography.bodyLarge
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 14.sp
                         )
                     }
                     Text(
@@ -161,16 +195,19 @@ fun DoneScreen(
                             R.string.done_zip_size,
                             BackupPathHelper.formatBytes(result.zipSizeBytes)
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CoderColors.TerminalGreen
                     )
                     Text(
                         text = stringResource(
                             R.string.done_time_taken,
                             BackupPathHelper.formatDuration(result.durationMillis)
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        color = CoderColors.TextSecondary
                     )
                     if (result.isEncrypted) {
                         Spacer(Modifier.height(4.dp))
@@ -178,14 +215,14 @@ fun DoneScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Lock,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                tint = CoderColors.Amber,
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.done_encrypted_note),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                color = CoderColors.Amber
                             )
                         }
                     }
@@ -193,21 +230,15 @@ fun DoneScreen(
             }
 
             if (result.skippedCount > 0) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    )
+                TerminalCard(
+                    borderColor = CoderColors.Amber,
+                    containerColor = CoderColors.AmberDim.copy(alpha = 0.7f)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Icon(
                             imageVector = Icons.Outlined.WarningAmber,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            tint = CoderColors.Amber
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -221,16 +252,13 @@ fun DoneScreen(
 
             if (exportBanner != null) {
                 val isError = exportBanner.kind == ExportMessageKind.SAVE_ERROR
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isError) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        }
-                    )
+                TerminalCard(
+                    borderColor = if (isError) CoderColors.Danger else CoderColors.TerminalGreen,
+                    containerColor = if (isError) {
+                        CoderColors.DangerDim
+                    } else {
+                        CoderColors.TerminalGreenDim
+                    }
                 ) {
                     Text(
                         text = when (exportBanner.kind) {
@@ -248,9 +276,8 @@ fun DoneScreen(
                         color = if (isError) {
                             MaterialTheme.colorScheme.onErrorContainer
                         } else {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        },
-                        modifier = Modifier.padding(14.dp)
+                            CoderColors.TerminalGreen
+                        }
                     )
                 }
             }
@@ -260,8 +287,16 @@ fun DoneScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.done_saving))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = CoderColors.TerminalGreen
+                    )
+                    Text(
+                        text = stringResource(R.string.done_saving),
+                        fontFamily = FontFamily.Monospace,
+                        color = CoderColors.Cyan
+                    )
                 }
             }
 
@@ -272,10 +307,10 @@ fun DoneScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 64.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = CoderColors.Amber,
+                    contentColor = CoderColors.Background
                 )
             ) {
                 Icon(Icons.Outlined.Download, contentDescription = null)
@@ -286,9 +321,9 @@ fun DoneScreen(
                 )
             }
             Text(
-                text = stringResource(R.string.done_download_hint),
+                text = stringResource(R.string.done_usb_eject_tip),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CoderColors.TextSecondary,
                 textAlign = TextAlign.Center
             )
 
@@ -299,8 +334,8 @@ fun DoneScreen(
                     enabled = !tempFileDeleted && !isExportingCopy,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(16.dp)
+                        .heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -317,8 +352,12 @@ fun DoneScreen(
                 enabled = !tempFileDeleted && !isExportingCopy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .heightIn(min = 54.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CoderColors.TerminalGreen,
+                    contentColor = CoderColors.Background
+                )
             ) {
                 Icon(Icons.Outlined.Share, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -333,8 +372,8 @@ fun DoneScreen(
                 onClick = onOpenRestore,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Outlined.HelpOutline, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -352,12 +391,12 @@ fun DoneScreen(
                     Icon(
                         imageVector = Icons.Outlined.DeleteOutline,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
+                        tint = CoderColors.Danger
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.done_delete_temp),
-                        color = MaterialTheme.colorScheme.error
+                        color = CoderColors.Danger
                     )
                 }
             }
@@ -366,7 +405,10 @@ fun DoneScreen(
                 onClick = onStartNewBackup,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.done_new_backup))
+                Text(
+                    text = stringResource(R.string.done_new_backup),
+                    color = CoderColors.Cyan
+                )
             }
         }
     }

@@ -9,6 +9,8 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
 
 object BackupFileExporter {
 
@@ -64,18 +66,62 @@ object BackupFileExporter {
         )
     }
 
+    /**
+     * Copies [sourceFile] to [destinationUri], forces [java.io.FileDescriptor.sync] so USB OTG
+     * pendrives and SD cards flush all buffered bytes, and verifies exact byte count before returning.
+     */
     fun copyToUri(context: Context, sourceFile: File, destinationUri: Uri) {
-        val out = context.contentResolver.openOutputStream(destinationUri)
-            ?: throw IllegalStateException("Cannot open destination location")
+        val expectedBytes = sourceFile.length()
+        if (expectedBytes <= 0L || !BackupPathHelper.hasValidZipFooter(sourceFile)) {
+            throw IOException("Source ZIP is incomplete or corrupted.")
+        }
+
         val buffer = ByteArray(COPY_BUFFER_SIZE)
-        FileInputStream(sourceFile).use { input ->
-            out.use { output ->
-                var read: Int
-                while (input.read(buffer).also { read = it } != -1) {
-                    output.write(buffer, 0, read)
+        var copiedBytes = 0L
+
+        val pfd = try {
+            context.contentResolver.openFileDescriptor(destinationUri, "w")
+        } catch (_: Exception) {
+            null
+        }
+
+        if (pfd != null) {
+            pfd.use { descriptor ->
+                FileInputStream(sourceFile).use { input ->
+                    FileOutputStream(descriptor.fileDescriptor).use { output ->
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            copiedBytes += read
+                        }
+                        output.flush()
+                        try {
+                            descriptor.fileDescriptor.sync()
+                        } catch (_: Exception) {
+                            // Some cloud/virtual SAF providers do not support fsync
+                        }
+                    }
                 }
-                output.flush()
             }
+        } else {
+            val out = context.contentResolver.openOutputStream(destinationUri)
+                ?: throw IllegalStateException("Cannot open destination location")
+            FileInputStream(sourceFile).use { input ->
+                out.use { output ->
+                    var read: Int
+                    while (input.read(buffer).also { read = it } != -1) {
+                        output.write(buffer, 0, read)
+                        copiedBytes += read
+                    }
+                    output.flush()
+                }
+            }
+        }
+
+        if (copiedBytes != expectedBytes) {
+            throw IOException(
+                "Incomplete copy: wrote $copiedBytes of $expectedBytes bytes. Please try again and keep the USB drive connected."
+            )
         }
     }
 

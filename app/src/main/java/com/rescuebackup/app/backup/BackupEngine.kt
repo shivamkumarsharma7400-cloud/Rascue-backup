@@ -71,6 +71,7 @@ class BackupEngine(private val context: Context) {
         var videosSaved = 0
         var totalMediaBytes = 0L
         var estimatedTotalBytes = 0L
+        var currentEntryName = ""
 
         fun emit(force: Boolean = false) {
             val now = SystemClock.elapsedRealtime()
@@ -86,7 +87,8 @@ class BackupEngine(private val context: Context) {
                     videosDone = videosDone,
                     videosTotal = videosTotal,
                     bytesWritten = bytesWritten.get(),
-                    estimatedTotalBytes = estimatedTotalBytes
+                    estimatedTotalBytes = estimatedTotalBytes,
+                    currentEntryName = currentEntryName
                 )
             )
         }
@@ -131,7 +133,7 @@ class BackupEngine(private val context: Context) {
             val isEncrypted = passwordChars != null
             val buffer = ByteArray(IO_BUFFER_SIZE)
 
-            val rawOut = BufferedOutputStream(FileOutputStream(zipFile), IO_BUFFER_SIZE)
+            val rawOut = BufferedOutputStream(SyncingFileOutputStream(zipFile), IO_BUFFER_SIZE)
             val zipOut = if (passwordChars != null) {
                 ZipOutputStream(rawOut, passwordChars)
             } else {
@@ -140,6 +142,7 @@ class BackupEngine(private val context: Context) {
 
             zipOut.use { zos ->
                 // 2. README_RESTORE.txt (compressed text)
+                currentEntryName = "README_RESTORE.txt"
                 writeTextEntry(
                     zos = zos,
                     path = "README_RESTORE.txt",
@@ -151,6 +154,7 @@ class BackupEngine(private val context: Context) {
                 // 3. Contacts
                 if (options.includeContacts) {
                     currentStep = BackupStep.CONTACTS
+                    currentEntryName = "Contacts/contacts.vcf"
                     emit(force = true)
 
                     // 3a. contacts.vcf (streamed directly from system vCard provider)
@@ -225,6 +229,7 @@ class BackupEngine(private val context: Context) {
                             usedPaths = usedPhotoPaths,
                             fallbackExtension = "jpg"
                         )
+                        currentEntryName = entryPath
                         val written = streamMediaEntry(
                             zos = zos,
                             item = item,
@@ -266,6 +271,7 @@ class BackupEngine(private val context: Context) {
                             usedPaths = usedVideoPaths,
                             fallbackExtension = "mp4"
                         )
+                        currentEntryName = entryPath
                         val written = streamMediaEntry(
                             zos = zos,
                             item = item,
@@ -293,6 +299,7 @@ class BackupEngine(private val context: Context) {
 
                 // 6. backup_info.txt
                 currentStep = BackupStep.FINALIZING
+                currentEntryName = "backup_info.txt"
                 emit(force = true)
                 val infoText = BackupPathHelper.buildBackupInfoText(
                     createdAtMillis = startWallMillis,
@@ -318,6 +325,13 @@ class BackupEngine(private val context: Context) {
             }
 
             passwordChars?.fill('\u0000')
+            // Verify ZIP End of Central Directory record so truncated archives are never reported as ready
+            val footerVerified = BackupPathHelper.hasValidZipFooter(zipFile)
+            if (!footerVerified) {
+                zipFile.delete()
+                throw IllegalStateException("ZIP integrity check failed: missing End of Central Directory footer.")
+            }
+
             val durationMillis = (SystemClock.elapsedRealtime() - startElapsed).coerceAtLeast(0L)
             return BackupResult(
                 filePath = zipFile.absolutePath,
@@ -328,7 +342,8 @@ class BackupEngine(private val context: Context) {
                 skippedCount = skippedFiles.size,
                 zipSizeBytes = zipFile.length(),
                 durationMillis = durationMillis,
-                isEncrypted = isEncrypted
+                isEncrypted = isEncrypted,
+                footerVerified = true
             )
         } catch (cancelled: BackupCancelledException) {
             zipFile.delete()
@@ -518,5 +533,25 @@ class BackupEngine(private val context: Context) {
         zos.write(bytes)
         zos.closeEntry()
         return bytes.size.toLong()
+    }
+}
+
+/**
+ * Ensures [FileDescriptor.sync] is called after flushing all ZIP central directory bytes
+ * and before closing the file handle, so archives are durably written to storage.
+ */
+private class SyncingFileOutputStream(file: File) : FileOutputStream(file) {
+    override fun close() {
+        try {
+            flush()
+        } catch (_: Exception) {
+            // Best effort
+        }
+        try {
+            fd.sync()
+        } catch (_: Exception) {
+            // Best effort on virtual/emulated filesystems
+        }
+        super.close()
     }
 }

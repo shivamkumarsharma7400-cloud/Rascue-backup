@@ -101,6 +101,13 @@
     <string name="done_time_taken">लगा समय: %1$s</string>
     <string name="done_skipped_warning">%1$d फ़ाइलें पढ़ी नहीं जा सकीं और छोड़ दी गईं। सूची के लिए ZIP के अंदर backup_info.txt देखें।</string>
     <string name="done_encrypted_note">यह ZIP आपके पासवर्ड (AES-256) से सुरक्षित है।</string>
+    <string name="done_verified_badge">CRC / EOCD FOOTER VERIFIED</string>
+    <string name="done_usb_eject_tip">टिप: USB पेनड्राइव में सेव करते समय “बैकअप सफलतापूर्वक सेव हो गया!” दिखने के बाद ही पेनड्राइव निकालें।</string>
+    <string name="home_terminal_manifest">// backup_config.json</string>
+    <string name="home_terminal_estimate">// storage_scan.log</string>
+    <string name="home_terminal_crypto">// encryption.aes256</string>
+    <string name="progress_terminal_log">// live_stream.log</string>
+    <string name="done_terminal_summary">// archive_stat.ok</string>
     <string name="done_download_zip">बैकअप डाउनलोड करें (ZIP)</string>
     <string name="done_download_hint">कोई भी जगह चुनें: USB पेनड्राइव (OTG), SD कार्ड, या Downloads</string>
     <string name="done_save_downloads">Downloads में सेव करें</string>

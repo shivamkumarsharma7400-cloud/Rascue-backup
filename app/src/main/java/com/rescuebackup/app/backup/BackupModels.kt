@@ -74,7 +74,8 @@ data class BackupResult(
     val skippedCount: Int,
     val zipSizeBytes: Long,
     val durationMillis: Long,
-    val isEncrypted: Boolean
+    val isEncrypted: Boolean,
+    val footerVerified: Boolean = false
 )
 
 data class BackupProgress(
@@ -87,6 +88,7 @@ data class BackupProgress(
     val videosTotal: Int = 0,
     val bytesWritten: Long = 0L,
     val estimatedTotalBytes: Long = 0L,
+    val currentEntryName: String = "",
     val result: BackupResult? = null,
     val errorMessage: String? = null
 ) {

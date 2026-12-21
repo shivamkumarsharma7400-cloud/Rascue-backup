@@ -101,6 +101,13 @@
     <string name="done_time_taken">Time taken: %1$s</string>
     <string name="done_skipped_warning">%1$d file(s) could not be read and were skipped. See backup_info.txt inside the ZIP for the list.</string>
     <string name="done_encrypted_note">This ZIP is protected with your password (AES-256).</string>
+    <string name="done_verified_badge">CRC / EOCD FOOTER VERIFIED</string>
+    <string name="done_usb_eject_tip">Tip: If saving to a USB pen drive, wait for “Backup saved successfully!” before unplugging.</string>
+    <string name="home_terminal_manifest">// backup_config.json</string>
+    <string name="home_terminal_estimate">// storage_scan.log</string>
+    <string name="home_terminal_crypto">// encryption.aes256</string>
+    <string name="progress_terminal_log">// live_stream.log</string>
+    <string name="done_terminal_summary">// archive_stat.ok</string>
     <string name="done_download_zip">Download backup (ZIP)</string>
     <string name="done_download_hint">Pick any folder: USB pendrive (OTG), SD card, or Downloads</string>
     <string name="done_save_downloads">Save to Downloads</string>

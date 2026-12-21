@@ -4,8 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.io.FileOutputStream
 import java.util.Calendar
 import java.util.TimeZone
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class BackupPathHelperTest {
 
@@ -179,5 +183,31 @@ class BackupPathHelperTest {
         assertEquals("45s", BackupPathHelper.formatDuration(45_000L))
         assertEquals("2m 05s", BackupPathHelper.formatDuration(125_000L))
         assertEquals("1h 02m 03s", BackupPathHelper.formatDuration(3_723_000L))
+    }
+
+    @Test
+    fun hasValidZipFooter_detectsValidAndTruncatedZip() {
+        val validZip = File.createTempFile("valid_test", ".zip")
+        val truncatedZip = File.createTempFile("truncated_test", ".zip")
+        try {
+            ZipOutputStream(FileOutputStream(validZip)).use { zos ->
+                zos.putNextEntry(ZipEntry("hello.txt"))
+                zos.write("hello world".toByteArray(Charsets.UTF_8))
+                zos.closeEntry()
+            }
+            assertTrue(BackupPathHelper.hasValidZipFooter(validZip))
+
+            // Truncate the last 10 bytes to simulate an incomplete USB write
+            val bytes = validZip.readBytes()
+            truncatedZip.writeBytes(bytes.copyOf(bytes.size - 10))
+            assertFalse(BackupPathHelper.hasValidZipFooter(truncatedZip))
+
+            // Empty file must fail
+            truncatedZip.writeBytes(ByteArray(0))
+            assertFalse(BackupPathHelper.hasValidZipFooter(truncatedZip))
+        } finally {
+            validZip.delete()
+            truncatedZip.delete()
+        }
     }
 }

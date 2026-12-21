@@ -1,5 +1,7 @@
 package com.rescuebackup.app.backup
 
+import java.io.File
+import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -286,6 +288,41 @@ object BackupPathHelper {
             hours > 0L -> String.format(Locale.US, "%dh %02dm %02ds", hours, minutes, seconds)
             minutes > 0L -> String.format(Locale.US, "%dm %02ds", minutes, seconds)
             else -> String.format(Locale.US, "%ds", seconds)
+        }
+    }
+
+    /**
+     * Checks the tail of [file] for a valid ZIP End of Central Directory (EOCD) record
+     * (`PK\x05\x06`) with proper bounds. Prevents reporting a truncated/corrupted ZIP as complete.
+     */
+    fun hasValidZipFooter(file: File): Boolean {
+        if (!file.exists() || !file.isFile) return false
+        val length = file.length()
+        if (length < 22L) return false
+
+        val tailSize = minOf(length, 65_557L).toInt()
+        val tail = ByteArray(tailSize)
+        return try {
+            RandomAccessFile(file, "r").use { raf ->
+                raf.seek(length - tailSize)
+                raf.readFully(tail)
+            }
+            for (i in (tailSize - 22) downTo 0) {
+                if (tail[i] == 0x50.toByte() &&
+                    tail[i + 1] == 0x4B.toByte() &&
+                    tail[i + 2] == 0x05.toByte() &&
+                    tail[i + 3] == 0x06.toByte()
+                ) {
+                    val commentLen = (tail[i + 20].toInt() and 0xFF) or
+                        ((tail[i + 21].toInt() and 0xFF) shl 8)
+                    if (i + 22 + commentLen == tailSize) {
+                        return true
+                    }
+                }
+            }
+            false
+        } catch (_: Exception) {
+            false
         }
     }
 }

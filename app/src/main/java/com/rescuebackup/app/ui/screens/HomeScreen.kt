@@ -1,5 +1,6 @@
 package com.rescuebackup.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,18 +23,18 @@ import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,16 +54,22 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rescuebackup.app.R
 import com.rescuebackup.app.backup.BackupPathHelper
 import com.rescuebackup.app.ui.HomeValidationError
 import com.rescuebackup.app.ui.MainUiState
+import com.rescuebackup.app.ui.components.BlinkingCursor
+import com.rescuebackup.app.ui.components.StatusPulseDot
+import com.rescuebackup.app.ui.components.TerminalCard
+import com.rescuebackup.app.ui.theme.CoderColors
 
 @Composable
 fun HomeScreen(
@@ -92,7 +99,7 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
@@ -101,33 +108,29 @@ fun HomeScreen(
                 .widthIn(max = 560.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar: offline badge + language toggle
+            // Top status bar: pulsing offline indicator + language toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(50)
+                    color = CoderColors.TerminalGreenDim.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, CoderColors.TerminalGreen.copy(alpha = 0.45f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Security,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
+                        StatusPulseDot(color = CoderColors.TerminalGreen)
+                        Spacer(Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.home_offline_badge),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.widthIn(max = 200.dp)
+                            text = "OFFLINE // NO_NET",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CoderColors.TerminalGreen
                         )
                     }
                 }
@@ -139,54 +142,85 @@ fun HomeScreen(
                     FilterChip(
                         selected = currentLanguageTag != "hi",
                         onClick = { onLanguageSelected("en") },
-                        label = { Text(stringResource(R.string.language_english)) }
+                        label = {
+                            Text(
+                                text = stringResource(R.string.language_english),
+                                fontFamily = FontFamily.Monospace
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CoderColors.TerminalGreenDim,
+                            selectedLabelColor = CoderColors.TerminalGreen
+                        )
                     )
                     FilterChip(
                         selected = currentLanguageTag == "hi",
                         onClick = { onLanguageSelected("hi") },
-                        label = { Text(stringResource(R.string.language_hindi)) }
+                        label = { Text(stringResource(R.string.language_hindi)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CoderColors.TerminalGreenDim,
+                            selectedLabelColor = CoderColors.TerminalGreen
+                        )
                     )
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // App logo + title
+            // Hero header
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_foreground),
                 contentDescription = stringResource(R.string.app_logo_desc),
-                modifier = Modifier.size(88.dp)
+                modifier = Modifier.size(80.dp)
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "> ",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CoderColors.TerminalGreen
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = CoderColors.TextPrimary
+                )
+                BlinkingCursor(color = CoderColors.TerminalGreen)
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.home_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CoderColors.TextSecondary,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
-            // Giant Start Rescue button
+            // Primary CTA button (high-contrast amber)
             Button(
                 onClick = onStartRescue,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 76.dp),
-                shape = RoundedCornerShape(20.dp),
+                    .heightIn(min = 72.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = CoderColors.Amber,
+                    contentColor = CoderColors.Background
                 ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
             ) {
+                Icon(
+                    imageVector = Icons.Outlined.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.home_start_rescue),
                     style = MaterialTheme.typography.headlineMedium,
@@ -205,7 +239,7 @@ fun HomeScreen(
                         HomeValidationError.PASSWORD_MISMATCH ->
                             stringResource(R.string.home_password_mismatch)
                     },
-                    color = MaterialTheme.colorScheme.error,
+                    color = CoderColors.Danger,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
@@ -214,61 +248,54 @@ fun HomeScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // Toggles card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            // Toggles inside terminal card
+            TerminalCard(
+                headerTitle = stringResource(R.string.home_terminal_manifest),
+                trailingBadge = "ZIP64"
             ) {
-                Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp)) {
-                    ToggleRow(
-                        checked = state.includeContacts,
-                        onCheckedChange = onToggleContacts,
-                        icon = Icons.Outlined.Contacts,
-                        label = stringResource(R.string.home_include_contacts)
-                    )
-                    ToggleRow(
-                        checked = state.includePhotos,
-                        onCheckedChange = onTogglePhotos,
-                        icon = Icons.Outlined.PhotoLibrary,
-                        label = stringResource(R.string.home_include_photos)
-                    )
-                    ToggleRow(
-                        checked = state.includeVideos,
-                        onCheckedChange = onToggleVideos,
-                        icon = Icons.Outlined.Videocam,
-                        label = stringResource(R.string.home_include_videos)
-                    )
-                }
+                ToggleRow(
+                    checked = state.includeContacts,
+                    onCheckedChange = onToggleContacts,
+                    icon = Icons.Outlined.Contacts,
+                    label = stringResource(R.string.home_include_contacts),
+                    codeTag = "vcf+csv"
+                )
+                ToggleRow(
+                    checked = state.includePhotos,
+                    onCheckedChange = onTogglePhotos,
+                    icon = Icons.Outlined.PhotoLibrary,
+                    label = stringResource(R.string.home_include_photos),
+                    codeTag = "STORE"
+                )
+                ToggleRow(
+                    checked = state.includeVideos,
+                    onCheckedChange = onToggleVideos,
+                    icon = Icons.Outlined.Videocam,
+                    label = stringResource(R.string.home_include_videos),
+                    codeTag = "LARGE"
+                )
             }
 
             Spacer(Modifier.height(14.dp))
 
-            // Estimate card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+            // Estimate console card
+            TerminalCard(
+                headerTitle = stringResource(R.string.home_terminal_estimate),
+                trailingBadge = if (state.estimate.isLoading) "SCAN" else "READY"
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.home_estimate_title),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = CoderColors.Cyan
                         )
                         if (state.estimate.isLoading) {
                             Spacer(Modifier.width(10.dp))
                             CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp,
+                                color = CoderColors.TerminalGreen
                             )
                         }
                     }
@@ -277,36 +304,36 @@ fun HomeScreen(
                         Text(
                             text = stringResource(R.string.home_estimate_grant_hint),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = CoderColors.TextSecondary
                         )
                     } else {
                         if (state.includeContacts && state.estimate.contactCount != null) {
-                            Text(
+                            StatLine(
+                                prefix = "$ ",
                                 text = stringResource(
                                     R.string.home_estimate_contacts,
                                     state.estimate.contactCount
-                                ),
-                                style = MaterialTheme.typography.bodyLarge
+                                )
                             )
                         }
                         if (state.includePhotos && state.estimate.photoCount != null) {
-                            Text(
+                            StatLine(
+                                prefix = "$ ",
                                 text = stringResource(
                                     R.string.home_estimate_photos,
                                     state.estimate.photoCount,
                                     BackupPathHelper.formatBytes(state.estimate.photoBytes)
-                                ),
-                                style = MaterialTheme.typography.bodyLarge
+                                )
                             )
                         }
                         if (state.includeVideos && state.estimate.videoCount != null) {
-                            Text(
+                            StatLine(
+                                prefix = "$ ",
                                 text = stringResource(
                                     R.string.home_estimate_videos,
                                     state.estimate.videoCount,
                                     BackupPathHelper.formatBytes(state.estimate.videoBytes)
-                                ),
-                                style = MaterialTheme.typography.bodyLarge
+                                )
                             )
                         }
                         Text(
@@ -314,8 +341,10 @@ fun HomeScreen(
                                 R.string.home_estimate_total,
                                 BackupPathHelper.formatBytes(estimatedBytes)
                             ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CoderColors.TerminalGreen
                         )
                     }
 
@@ -325,8 +354,9 @@ fun HomeScreen(
                                 R.string.home_estimate_free,
                                 BackupPathHelper.formatBytes(state.estimate.freeStorageBytes)
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            color = CoderColors.TextSecondary
                         )
                     }
                 }
@@ -334,21 +364,15 @@ fun HomeScreen(
 
             if (hasAnyGranted && lowStorage) {
                 Spacer(Modifier.height(12.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
+                TerminalCard(
+                    borderColor = CoderColors.Danger,
+                    containerColor = CoderColors.DangerDim.copy(alpha = 0.85f)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Icon(
                             imageVector = Icons.Outlined.WarningAmber,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            tint = CoderColors.Danger,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(Modifier.width(10.dp))
@@ -367,91 +391,88 @@ fun HomeScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Optional password protection
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            // Optional AES-256 password card
+            TerminalCard(
+                headerTitle = stringResource(R.string.home_terminal_crypto),
+                trailingBadge = if (state.protectWithPassword) "ON" else "OFF"
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Lock,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.home_password_toggle),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                        }
-                        Switch(
-                            checked = state.protectWithPassword,
-                            onCheckedChange = onTogglePassword
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = CoderColors.TerminalGreen
                         )
-                    }
-
-                    if (state.protectWithPassword) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.width(10.dp))
                         Text(
-                            text = stringResource(R.string.home_password_warning),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        val visual = if (showPassword) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        }
-                        OutlinedTextField(
-                            value = state.password,
-                            onValueChange = onPasswordChange,
-                            label = { Text(stringResource(R.string.home_password_label)) },
-                            singleLine = true,
-                            visualTransformation = visual,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            trailingIcon = {
-                                IconButton(onClick = { showPassword = !showPassword }) {
-                                    Icon(
-                                        imageVector = if (showPassword) {
-                                            Icons.Outlined.VisibilityOff
-                                        } else {
-                                            Icons.Outlined.Visibility
-                                        },
-                                        contentDescription = stringResource(
-                                            if (showPassword) {
-                                                R.string.home_hide_password
-                                            } else {
-                                                R.string.home_show_password
-                                            }
-                                        )
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = state.confirmPassword,
-                            onValueChange = onConfirmPasswordChange,
-                            label = { Text(stringResource(R.string.home_password_confirm_label)) },
-                            singleLine = true,
-                            visualTransformation = visual,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
+                            text = stringResource(R.string.home_password_toggle),
+                            style = MaterialTheme.typography.bodyLarge
                         )
                     }
+                    Switch(
+                        checked = state.protectWithPassword,
+                        onCheckedChange = onTogglePassword
+                    )
+                }
+
+                if (state.protectWithPassword) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.home_password_warning),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CoderColors.Danger,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val visual = if (showPassword) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    }
+                    OutlinedTextField(
+                        value = state.password,
+                        onValueChange = onPasswordChange,
+                        label = { Text(stringResource(R.string.home_password_label)) },
+                        singleLine = true,
+                        visualTransformation = visual,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            IconButton(onClick = { showPassword = !showPassword }) {
+                                Icon(
+                                    imageVector = if (showPassword) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Visibility
+                                    },
+                                    contentDescription = stringResource(
+                                        if (showPassword) {
+                                            R.string.home_hide_password
+                                        } else {
+                                            R.string.home_show_password
+                                        }
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = state.confirmPassword,
+                        onValueChange = onConfirmPasswordChange,
+                        label = { Text(stringResource(R.string.home_password_confirm_label)) },
+                        singleLine = true,
+                        visualTransformation = visual,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
@@ -459,17 +480,19 @@ fun HomeScreen(
 
             TextButton(
                 onClick = onOpenRestore,
-                modifier = Modifier.heightIn(min = 52.dp)
+                modifier = Modifier.heightIn(min = 50.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.HelpOutline,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                    tint = CoderColors.Cyan,
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.home_how_to_restore),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    color = CoderColors.Cyan
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -478,34 +501,62 @@ fun HomeScreen(
 }
 
 @Composable
+private fun StatLine(prefix: String, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = prefix,
+            fontFamily = FontFamily.Monospace,
+            color = CoderColors.TerminalGreen,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = text,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 14.sp,
+            color = CoderColors.TextPrimary
+        )
+    }
+}
+
+@Composable
 private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String
+    label: String,
+    codeTag: String
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 4.dp),
+            .heightIn(min = 54.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = onCheckedChange,
+            colors = CheckboxDefaults.colors(
+                checkedColor = CoderColors.TerminalGreen,
+                checkmarkColor = CoderColors.Background
+            )
         )
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
+            tint = if (checked) CoderColors.TerminalGreen else CoderColors.TextMuted,
+            modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = codeTag,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
+            color = if (checked) CoderColors.Cyan else CoderColors.TextMuted
         )
     }
 }
